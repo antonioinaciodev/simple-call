@@ -63,8 +63,8 @@ simple-call/
 │   ├── web/              App: React + TypeScript + Vite
 │   │   └── src/
 │   │       ├── components/   Telas e partes da interface (Home, PreJoin, Call, Chat...)
-│   │       ├── hooks/        useSpeaking (quem está falando)
-│   │       └── lib/          mesh.ts (malha P2P), tuning.ts (ajuste do encoder), presets, estatísticas, preferências
+│   │       ├── hooks/        Quem está falando, nível do mic e quem está em cada sala
+│   │       └── lib/          mesh.ts (malha P2P), tuning.ts (ajuste do encoder), micChain.ts (volume e filtro do mic), presets, estatísticas
 │   └── worker/           Cloudflare Worker: API, sinalização e servidores STUN/TURN
 │       └── src/
 │           ├── index.ts      Rotas /api/* e prévia do link das salas
