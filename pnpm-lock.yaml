@@ -23,6 +23,12 @@ importers:
         specifier: ^7.0.2
         version: 7.0.2
 
+  apps/landing:
+    devDependencies:
+      wrangler:
+        specifier: 4.150.0
+        version: 4.150.0(@cloudflare/workers-types@5.20261014.1)
+
   apps/mobile:
     dependencies:
       '@capacitor/android':
@@ -41,6 +47,9 @@ importers:
       '@capacitor/core':
         specifier: ^8.6.0
         version: 8.6.0
+      '@sapphi-red/web-noise-suppressor':
+        specifier: ^0.4.2
+        version: 0.4.2
       lucide-react:
         specifier: ^1.64.0
         version: 1.64.0(@types/react@19.3.0)(react@19.3.1)
@@ -673,6 +682,9 @@ packages:
 
   '@rolldown/pluginutils@1.0.1':
     resolution: {integrity: sha512-2j9bGt5Jh8hj+vPtgzPtl72j0yRxHAyumoo6TNfAjsLB04UtpSvPbPcDcBMxz7n+9CYB0c1GxQFxYRg2jimqGw==}
+
+  '@sapphi-red/web-noise-suppressor@0.4.2':
+    resolution: {integrity: sha512-1JXsxjW3nJpLo4Kndk2IupmSlEFNOC2qvUPKt/U4F65UFoERoBAMJF3RKinmTC2jyCfeHQWkVBO3VZDTfPWDPg==}
 
   '@sindresorhus/is@4.6.0':
     resolution: {integrity: sha512-t09vSN3MdfsyCHoFcTRCH/iUtG7OJ0CsjzB8cjAmKc/va/kIgeDI/TxsigdncE/4be734m0cvIYwNaV4i2XqAw==}
@@ -2708,6 +2720,8 @@ snapshots:
     optional: true
 
   '@rolldown/pluginutils@1.0.1': {}
+
+  '@sapphi-red/web-noise-suppressor@0.4.2': {}
 
   '@sindresorhus/is@4.6.0': {}
 

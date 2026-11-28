@@ -1,8 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { Home } from './components/Home';
-import { Landing } from './components/Landing';
 import { roomFromPath } from './lib/api';
-import { inApp } from './lib/native';
 import { loadPrefs, savePrefs, type Prefs } from './lib/prefs';
 
 // A parte de chamada só é baixada quando alguém abre uma call, deixando a tela inicial leve.
@@ -22,9 +20,25 @@ export function App() {
     });
   }, []);
 
+  // Tema, animações e destaque de quem fala valem pra página toda (atributos no <html>).
   useEffect(() => {
-    document.documentElement.dataset.theme = prefs.theme;
+    const root = document.documentElement;
+    if (prefs.theme !== 'system') {
+      root.dataset.theme = prefs.theme;
+      return;
+    }
+    const mq = matchMedia('(prefers-color-scheme: light)');
+    const apply = () => (root.dataset.theme = mq.matches ? 'light' : 'dark');
+    apply();
+    mq.addEventListener('change', apply);
+    return () => mq.removeEventListener('change', apply);
   }, [prefs.theme]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.dataset.motion = prefs.motion ? 'on' : 'off';
+    root.dataset.speaking = prefs.speakingRing ? 'on' : 'off';
+  }, [prefs.motion, prefs.speakingRing]);
 
   useEffect(() => {
     const onPop = () => setPath(location.pathname);
@@ -41,8 +55,6 @@ export function App() {
     else scrollTo(0, 0);
   }, []);
 
-  // Navegador: / é a apresentação e /app é o app. Nos apps instalados a raiz já é o app.
-  if (path === '/' && !inApp) return <Landing navigate={navigate} />;
   const room = roomFromPath(path);
   if (!room) return <Home navigate={navigate} />;
   return (

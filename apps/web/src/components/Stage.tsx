@@ -1,6 +1,8 @@
+import { MonitorUp } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { Mesh } from '../lib/mesh';
 import { MAX_VOICE_VOLUME } from '../lib/volumes';
+import { Ambient } from './Ambient';
 import { Tile, type TileItem } from './Tile';
 
 // Grade quase quadrada: 1 → 1x1, 2 → 2x1, 3-4 → 2x2, 5-6 → 3x2, 7-9 → 3x3...
@@ -31,9 +33,18 @@ interface Props {
   setVoiceVolume: (name: string, v: number) => void;
   streamVolume: number;
   setStreamVolume: (v: number) => void;
+  // Luz ambiente em volta da transmissão aberta.
+  ambient: boolean;
 }
 
-export function Stage({ mesh, speaking, voiceVolume, setVoiceVolume, streamVolume, setStreamVolume }: Props) {
+// Transmissão de alguém que você ainda não abriu: vira um aviso no topo, com o botão Assistir.
+interface Banner {
+  key: string;
+  name: string;
+  watch: () => void;
+}
+
+export function Stage({ mesh, speaking, voiceVolume, setVoiceVolume, streamVolume, setStreamVolume, ambient }: Props) {
   const [pinned, setPinned] = useState<string | null>(null);
   const tall = useTall();
 
@@ -51,6 +62,7 @@ export function Stage({ mesh, speaking, voiceVolume, setVoiceVolume, streamVolum
     },
   ];
   const screens: TileItem[] = [];
+  const banners: Banner[] = [];
   const localScreen = mesh.screen?.getVideoTracks()[0];
   if (localScreen) {
     screens.push({ key: 'local:screen', name: mesh.name, isLocal: true, isScreen: true, track: localScreen, micOff: false, deafened: false, speaking: false, badSignal: false, viewers: mesh.viewers });
@@ -73,19 +85,7 @@ export function Stage({ mesh, speaking, voiceVolume, setVoiceVolume, streamVolum
     });
     if (!mesh.isWatching(p)) {
       // Transmitindo, mas só chega aqui depois do clique em Assistir (como a prévia da sua).
-      if (p.sharing) {
-        cameras.push({
-          key: `${p.id}:screen`,
-          name: p.name,
-          isLocal: false,
-          isScreen: true,
-          micOff: false,
-          deafened: false,
-          speaking: false,
-          badSignal,
-          watch: () => mesh.setWatching(p, true),
-        });
-      }
+      if (p.sharing) banners.push({ key: `${p.id}:screen`, name: p.name, watch: () => mesh.setWatching(p, true) });
     } else if (media.screen || p.sharing) {
       screens.push({
         key: `${p.id}:screen`,
@@ -107,13 +107,30 @@ export function Stage({ mesh, speaking, voiceVolume, setVoiceVolume, streamVolum
 
   // Com alguém transmitindo (e você assistindo), a transmissão vira o destaque e as câmeras vão
   // pra faixa lateral. A de outra pessoa tem prioridade sobre a sua (que fica só como aviso).
-  // Transmissão que você ainda não abriu fica na grade, como mais um quadro com "Assistir".
+  // Transmissão que você ainda não abriu vira um aviso no topo (não ocupa um quadro da grade).
   const focus = screens.find((s) => s.key === pinned) ?? screens.find((s) => !s.isLocal) ?? screens[0];
+  const bannerList = banners.length > 0 && (
+    <div className="stream-banners">
+      {banners.map((b) => (
+        <div key={b.key} className="stream-banner">
+          <MonitorUp size={18} aria-hidden />
+          <span>
+            <strong>{b.name}</strong> está transmitindo
+          </span>
+          <button className="btn primary small" onClick={b.watch}>
+            Assistir
+          </button>
+        </div>
+      ))}
+    </div>
+  );
   if (focus) {
     const others = [...screens.filter((s) => s !== focus), ...cameras];
     return (
       <div className="focus-layout">
+        {bannerList}
         <div className="focus-main">
+          {ambient && !focus.isLocal && focus.track && <Ambient track={focus.track} />}
           <Tile item={focus} fit="contain" />
         </div>
         <div className="strip">
@@ -127,12 +144,15 @@ export function Stage({ mesh, speaking, voiceVolume, setVoiceVolume, streamVolum
 
   const { cols, rows } = gridSize(cameras.length, tall);
   return (
-    <div className="grid" style={{ gridTemplateColumns: `repeat(${cols}, 1fr)`, gridTemplateRows: `repeat(${rows}, 1fr)` }}>
-      {cameras.map((t) => (
-        <div key={t.key} className="cell">
-          <Tile item={t} fit="cover" />
-        </div>
-      ))}
+    <div className="stage-col">
+      {bannerList}
+      <div className="grid" style={{ gridTemplateColumns: `repeat(${cols}, 1fr)`, gridTemplateRows: `repeat(${rows}, 1fr)` }}>
+        {cameras.map((t) => (
+          <div key={t.key} className="cell">
+            <Tile item={t} fit="cover" />
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

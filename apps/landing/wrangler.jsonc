@@ -1,0 +1,12 @@
+// Landing do Simple Call: um Worker só de arquivos estáticos, sem código rodando no servidor.
+// Fica num endereço separado do app (outra origem), então não divide cookies nem localStorage
+// com ele. O app continua no Worker "simplecall" (wrangler.jsonc da raiz).
+{
+  "name": "simplecall-site",
+  "compatibility_date": "2026-10-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "404-page",
+    "html_handling": "auto-trailing-slash"
+  }
+}

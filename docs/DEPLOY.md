@@ -4,7 +4,8 @@ O Simple Call é P2P: áudio e vídeo vão direto entre os navegadores. O servid
 
 | Peça | Onde roda |
 | --- | --- |
-| Site (`apps/web`) | Arquivos estáticos do Worker |
+| App (`apps/web`) | Arquivos estáticos do Worker `simplecall` |
+| Landing (`apps/landing`) | Outro Worker, `simplecall-site`, só com arquivos estáticos |
 | API e sinalização (`apps/worker`) | Cloudflare Workers + um Durable Object por call |
 | TURN (opcional, desligado hoje) | Cloudflare Realtime (pede cartão) ou Metered |
 
@@ -33,6 +34,29 @@ Cada merge no `main` publica a versão nova sozinho. A branch `dev` não mexe no
 (veja [Site de teste da dev](#site-de-teste-da-dev)).
 
 Os nomes dos menus da Cloudflare mudam de vez em quando; se algo não bater, procure por "Workers" e "Import a repository".
+
+## Landing (site de apresentação)
+
+A landing fica num Worker próprio, `simplecall-site`, separado do app: é outra origem, então não
+divide cookies nem `localStorage` com ele, e não tem código rodando no servidor. Pra ligar o deploy
+automático dela (uma vez só):
+
+1. **Workers & Pages** → **Create** → **Import a repository** → o mesmo repositório `simple-call`.
+2. Preencha:
+
+   | Campo | Valor |
+   | --- | --- |
+   | Project name | `simplecall-site` (igual ao `name` do `apps/landing/wrangler.jsonc`) |
+   | Build command | `node build.mjs` |
+   | Deploy command | `npx wrangler@4 deploy` |
+   | Root directory | `apps/landing` |
+
+3. **Deploy**. Ela fica em `https://simplecall-site.SEU-SUBDOMINIO.workers.dev`.
+
+Os endereços que a landing usa (o dela e o do app) ficam no `apps/landing/build.mjs` e podem ser
+trocados pelas variáveis `SITE_URL` e `APP_URL` do build. Com domínio próprio, a ideia é a raiz
+ser a landing e `app.` o app; aí é preciso trocar também o `SITE_URL` em
+`apps/web/src/lib/native.ts`, o `og:image` do `apps/web/index.html` e os links dos apps.
 
 ## 2. TURN (opcional)
 

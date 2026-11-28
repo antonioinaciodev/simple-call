@@ -10,6 +10,35 @@ Cada PR que entra na `dev` escreve o que mudou em "Próxima versão". Ao lançar
 Os instaladores de cada versão estão nas [Releases](https://github.com/antonioinaciodev/simple-call/releases).
 Pra publicar uma versão nova, veja [docs/APPS.md](docs/APPS.md#gerar-uma-release).
 
+## v0.8.0 (28/11/2026)
+
+**Landing nova, separada do app**
+
+- A apresentação e os downloads ganharam um **site próprio** ([simplecall-site](https://simplecall-site.antonioinaciodev.workers.dev)), com a call de exemplo, os recursos com o celular mudando de tela, os três passos e as dúvidas. O botão de baixar já oferece o app do seu sistema.
+- O site é outro endereço, só com arquivos estáticos: não divide nada com o app e não carrega nada de fora.
+- O **app agora fica na raiz** do endereço de sempre. Links antigos com `/app` continuam funcionando.
+- O link de uma **sala fixa** mandado no WhatsApp ou no Discord mostra o **nome da sala** na prévia, com imagem.
+- O README ficou só com a parte técnica.
+
+**Visual novo no app: preto, linhas finas e azul**
+
+- O azul marca o que está ativo: microfone ligado, quem está falando e o botão principal. Microfone e som desligados ficam num vermelho apagado.
+- **Tela inicial nova**: uma barra pra colar link, código ou nome da sala; as salas fixadas viram cartões (o de quem tem gente acende e mostra quem está lá); os recentes ficam numa lista só. A sala fixa nova abre numa janela (no celular, uma folha que sobe de baixo).
+- **Na call**: o nome da sala, um ponto por pessoa (acende quem fala) e o botão Convidar ficam no topo. Quem fala ganha um anel azul pulsando em volta do avatar.
+- Transmissão que você ainda não abriu vira um **aviso no topo** com o botão Assistir, em vez de ocupar um quadro.
+- **Luz ambiente**: as cores da transmissão vazam de leve em volta dela, como numa TV com LED atrás. Custa quase nada: a imagem é lida em 8x4 pixels duas vezes por segundo.
+- **No celular**: os botões ficam numa fileira só (estatísticas e ajustes foram pro "mais"), o chat abre na metade de baixo sem esconder a call, os quadros ocupam a tela toda e o volume de cada pessoa aparece ao tocar no quadro dela.
+- **Pré-entrada**: uma barrinha mostra se o microfone está pegando a sua voz antes de entrar.
+- **Ajustes em abas** (Áudio, Transmissão, Aparência), com chaves no lugar das caixinhas. Em Aparência dá pra escolher o tema (escuro, claro ou do sistema) e desligar a luz ambiente, o anel de quem fala e as animações.
+- Ao sair, a tela mostra quanto tempo você ficou e quem continua na call.
+
+**Áudio**
+
+- **Barulho de fundo em três níveis**: Deixar, Normal (o filtro do navegador) e **Forte**, que usa o RNNoise, uma IA pequena que roda no seu aparelho e corta também teclado, cachorro e conversa ao fundo. Os arquivos dele só baixam na primeira vez que você escolhe "Forte".
+- **Volume da call** (todas as vozes, transmissões e sons juntos) e **volume do seu microfone** nos ajustes, até 200%, com um medidor pra ver o nível da sua voz. No volume normal o mic vai direto, sem nenhum processamento a mais.
+- **Sons novos**: o mic agora faz um clique curto de interruptor ("tic" pra ligar, "tuc" pra desligar), e entrar ou sair da call é um acorde mais longo e macio. Dá pra distinguir sem olhar.
+- **Mic bloqueado**: tocar no mic dentro da call pede a permissão de novo. Se o navegador, o Windows ou o Android bloqueou de vez, aparece onde liberar.
+
 ## v0.7.1 (13/11/2026)
 
 **Alfinete e seção "Fixos" na tela inicial** ([#34](https://github.com/antonioinaciodev/simple-call/pull/34))

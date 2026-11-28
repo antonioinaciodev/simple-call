@@ -4,65 +4,36 @@ Chamadas leves pra jogar e transmitir com os amigos. Estilo Meet: você cria a c
 
 Áudio, vídeo e chat vão **direto entre os navegadores** (WebRTC P2P). A hospedagem fica toda no plano grátis da Cloudflare.
 
-**[Abrir no navegador](https://simplecall.antonioinaciodev.workers.dev/app)** · [Baixar os apps](#baixar) · [Novidades](CHANGELOG.md) · [Como funciona](#como-funciona) · [Rodar no PC](#rodando-no-seu-pc) · [Colocar no ar](docs/DEPLOY.md) · [Arquitetura](docs/ARQUITETURA.md)
+**[Site](https://simplecall-site.antonioinaciodev.workers.dev)** · [App no navegador](https://simplecall.antonioinaciodev.workers.dev) · [Novidades](CHANGELOG.md) · [Como funciona](#como-funciona) · [Rodar no PC](#rodando-no-seu-pc) · [Colocar no ar](docs/DEPLOY.md) · [Arquitetura](docs/ARQUITETURA.md) · [Apps](docs/APPS.md) · [Feito com Claude Code](#feito-com-claude-code)
 
 [![CI](https://github.com/antonioinaciodev/simple-call/actions/workflows/ci.yml/badge.svg)](https://github.com/antonioinaciodev/simple-call/actions/workflows/ci.yml)
 [![Versão](https://img.shields.io/github/v/release/antonioinaciodev/simple-call?label=vers%C3%A3o)](https://github.com/antonioinaciodev/simple-call/releases/latest)
 [![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-lightgrey)](LICENSE)
 
-![Transmissão de um jogo com o chat aberto](docs/screenshots/transmissao.png)
+Este README é a parte técnica. A apresentação, as telas e os downloads ficam no [site](https://simplecall-site.antonioinaciodev.workers.dev); os instaladores também estão nas [Releases](https://github.com/antonioinaciodev/simple-call/releases/latest).
 
-## Baixar
+## Stack
 
-Versão atual: **v0.7.1** ([o que mudou](CHANGELOG.md)). Dá pra usar direto no [navegador](https://simplecall.antonioinaciodev.workers.dev), sem instalar nada, ou baixar o app:
-
-| Sistema | Download | Observação |
-| --- | --- | --- |
-| Windows 10/11 | [SimpleCall-Windows.exe](https://github.com/antonioinaciodev/simple-call/releases/latest/download/SimpleCall-Windows.exe) | Se aparecer "O Windows protegeu o computador": **Mais informações → Executar assim mesmo** |
-| Android | [SimpleCall-Android.apk](https://github.com/antonioinaciodev/simple-call/releases/latest/download/SimpleCall-Android.apk) | Permita instalar apps de fontes desconhecidas |
-
-No Linux, no Mac e no iPhone não tem app: o Simple Call funciona no navegador.
-
-Os apps abrem o mesmo site por dentro, então as novidades do site chegam sozinhas. Só precisa baixar de novo quando muda a parte nativa (aí sai uma versão nova nas [Releases](https://github.com/antonioinaciodev/simple-call/releases)).
-
-## O que já funciona
-
-**Call**
-
-- **Call por link:** crie uma call e entre pelo link ou pelo código (`abc-defg-hij`), só com o nome. Até 6 pessoas por call.
-- **O convite abre no app:** no Android o link já abre direto no app; no Windows, a página da call no navegador tem o botão "Abrir no app".
-- **Microfone e câmera**, com prévia antes de entrar e escolha de dispositivo (mic, câmera e saída de áudio).
-- **Chat** dentro da call. As mensagens somem quando a call acaba.
-- **Volume de cada um:** cada amigo tem o próprio volume (de 0 a 200%), que fica salvo pro próximo encontro. A transmissão tem um volume separado das vozes.
-- **Desligar o som da call** (como o ensurdecer do Discord): corta tudo que você ouve e o mic junto. Ao religar, o mic volta como estava.
-- **Sons da call** quando alguém entra, sai, muta ou desliga o som, e quando você muta. Dá pra desligar nos ajustes.
-- **Não cai à toa:** se a internet do celular pisca ou troca de Wi-Fi pro 4G, a call reconecta sozinha.
-
-**Transmissão**
-
-- **Tela ou janela** em 1080p 60, 720p 60, 1080p 30 ou 720p 30.
-- **Só assiste quem quer:** a transmissão aparece como um quadro com o botão "Assistir", e só vai pra quem clicou (sem gastar banda à toa). Quem transmite vê quantos estão assistindo.
-- **Áudio só do jogo, sem as vozes da call,** no app de Windows. No navegador, o áudio do sistema vai junto só no Windows com "Tela inteira".
-- **Codec automático:** o melhor que a placa de vídeo de quem transmite e de quem assiste aguenta. Também dá pra escolher H.264, VP9, AV1 ou VP8 na mão.
-- **Encoder ajustado pra jogo:** a voz vai com redundância (aguenta perda de pacote no Wi-Fi e no 4G), a transmissão tem prioridade sobre a câmera, o áudio do jogo vai em estéreo sem cortes e, com pouca banda, a imagem encolhe um pouco em vez de perder quadros.
-- **Estatísticas da conexão:** ping, rota (direta ou via TURN), resolução, FPS, bitrate e perda de pacotes.
-
-**Interface e apps**
-
-- **Áudio ajustável:** de 24 a 128 kbps (estéreo nas opções de música), cancelamento de eco, supressão de ruído, ganho automático e DTX.
-- Contorno em quem está falando, tela cheia na transmissão (botão ou dois cliques) e tema escuro ou claro, só em escala de cinza.
-- Funciona no celular. Os ajustes ficam salvos no navegador.
-- **Apps pra Windows e Android** ([detalhes](docs/APPS.md)), que avisam quando sai versão nova e se atualizam com um clique, com uma abertura animada curta: no PC, seletor próprio de tela ou janela com miniaturas; no celular, escolha entre alto-falante, ouvido e fone, e o mic segue funcionando com o app em segundo plano.
-- Atalhos: `M` microfone, `D` som da call, `V` câmera, `S` transmitir tela, `C` chat.
-
-| | |
+| Parte | Tecnologia |
 | --- | --- |
-| ![Tela inicial](docs/screenshots/inicio.png) | ![Escolha da qualidade da transmissão](docs/screenshots/qualidade.png) |
-| Tela inicial | Qualidade da transmissão |
-| ![Painel de estatísticas sobre a transmissão](docs/screenshots/estatisticas.png) | ![Ajustes de dispositivos e áudio](docs/screenshots/ajustes.png) |
-| Estatísticas da conexão | Ajustes |
-| ![Call no tema claro](docs/screenshots/tema-claro.png) | <img src="docs/screenshots/celular.png" alt="Call no celular" width="200"> |
-| Tema claro | No celular |
+| App (`apps/web`) | React 19 + TypeScript + Vite, WebRTC nativo do navegador |
+| Sinalização (`apps/worker`) | Cloudflare Workers + um Durable Object (SQLite) por sala, WebSocket com hibernação |
+| Landing (`apps/landing`) | HTML, CSS e JavaScript puros, servidos como arquivos estáticos por outro Worker |
+| App de Windows (`apps/desktop`) | Electron + um programa em C++ que captura o áudio de um processo (WASAPI process loopback) |
+| App de Android (`apps/mobile`) | Capacitor + plugins em Java (saída de áudio, call em segundo plano, atualização) |
+| CI | GitHub Actions: typecheck e build em todo PR; instaladores nas Releases |
+
+## Recursos técnicos
+
+- **Malha P2P:** cada pessoa tem uma `RTCPeerConnection` com cada uma das outras (até 6 por call). O servidor só troca as mensagens de conexão.
+- **Transmissão sob demanda:** a tela só é anexada à conexão de quem clicou em Assistir, até 8 Mbps no 1080p 60.
+- **Encoder ajustado pra jogo** (`lib/tuning.ts`): codec escolhido pelo que a placa de vídeo dos dois lados aguenta (H.264, VP9, AV1 ou VP8), prioridade da tela sobre a câmera, `degradationPreference` que reduz a resolução antes de perder quadros, Opus com FEC e DTX na voz e estéreo sem cortes no áudio do jogo.
+- **Caminho do mic sob demanda** (`lib/micChain.ts`): com volume em 100% e o filtro do navegador, a faixa do mic vai direto pra conexão, sem custo. Com outro volume ou o filtro "Forte", ela passa por um `GainNode` e pelo RNNoise (`AudioWorklet` com WebAssembly, blocos de 10 ms a 48 kHz), carregado só na primeira vez que alguém escolhe.
+- **Áudio só do jogo** no app de Windows: o áudio do processo da janela escolhida é capturado em C++ e entra na transmissão sem as vozes da call.
+- **Salas fixas** (`/sala/nome`): o nome fica guardado no próprio Durable Object da sala, sem banco à parte. O Worker escreve o nome da sala na prévia do link (Open Graph) com `HTMLRewriter`.
+- **Reconexão:** quem cai fica reservado na sala por um tempo e a conexão é renegociada sozinha (troca de Wi-Fi pro 4G, por exemplo).
+- **Estatísticas** (`lib/stats.ts`): ping, rota (direta ou via TURN), resolução, FPS, bitrate e perda de pacotes, lidos do `getStats()`.
+- **Landing isolada:** outra origem, sem JavaScript de terceiros e com CSP que só deixa carregar arquivos dela mesma. Não divide cookies nem `localStorage` com o app.
 
 ## Como funciona
 
@@ -84,23 +55,24 @@ Os detalhes (sinalização, negociação, ajustes de qualidade) estão em [docs/
 ```
 simple-call/
 ├── apps/
-│   ├── desktop/          App de Windows (Electron) que abre o site
+│   ├── desktop/          App de Windows (Electron) que abre o app
 │   │   ├── src/              Janela, seletor de tela e captura do áudio do jogo
 │   │   └── native/           Programa em C++ que captura o áudio de um processo no Windows
-│   ├── mobile/           App de Android (Capacitor) que abre o site
-│   ├── web/              Front: React + TypeScript + Vite
+│   ├── landing/          Site de apresentação e downloads: HTML, CSS e JS estáticos (outro Worker)
+│   ├── mobile/           App de Android (Capacitor) que abre o app
+│   ├── web/              App: React + TypeScript + Vite
 │   │   └── src/
 │   │       ├── components/   Telas e partes da interface (Home, PreJoin, Call, Chat...)
-│   │       ├── hooks/        useSpeaking (quem está falando)
-│   │       └── lib/          mesh.ts (malha P2P), tuning.ts (ajuste do encoder), presets, estatísticas, preferências
+│   │       ├── hooks/        Quem está falando, nível do mic e quem está em cada sala
+│   │       └── lib/          mesh.ts (malha P2P), tuning.ts (ajuste do encoder), micChain.ts (volume e filtro do mic), presets, estatísticas
 │   └── worker/           Cloudflare Worker: API, sinalização e servidores STUN/TURN
 │       └── src/
-│           ├── index.ts      Rotas /api/*
+│           ├── index.ts      Rotas /api/* e prévia do link das salas
 │           ├── room.ts       Durable Object de cada call (WebSocket de sinalização)
 │           └── rooms.ts      Código da call e validação do nome
-├── docs/                 Deploy, apps, arquitetura e screenshots
+├── docs/                 Deploy, apps e arquitetura
 ├── CHANGELOG.md          O que mudou em cada versão
-├── wrangler.jsonc        Configuração da Cloudflare (fica na raiz pro deploy automático achar)
+├── wrangler.jsonc        Configuração do Worker do app (fica na raiz pro deploy automático achar)
 └── .github/workflows/    CI (typecheck e build em cada PR, na dev e na main) e geração dos apps nas Releases
 ```
 
@@ -117,14 +89,15 @@ npx pnpm@10 install
 npx pnpm@10 dev
 ```
 
-O `dev` sobe o Worker local (porta 3001) e o front em http://localhost:5173. Clique em **Nova call** e abra o mesmo link em outra aba ou navegador pra simular um amigo.
+O `dev` sobe o Worker local (porta 3001), o app em http://localhost:5173 e a landing em http://localhost:3002. Clique em **Nova call** e abra o mesmo link em outra aba ou navegador pra simular um amigo.
 
 | Comando | O que faz |
 | --- | --- |
 | `npx pnpm@10 dev` | Sobe o Worker e o front com recarregamento automático |
 | `npx pnpm@10 typecheck` | Confere os tipos do TypeScript em todos os pacotes |
-| `npx pnpm@10 build` | Gera o site em `apps/web/dist` |
-| `npx pnpm@10 run deploy` | Publica na Cloudflare (precisa do `build` antes) |
+| `npx pnpm@10 build` | Gera o app em `apps/web/dist` e a landing em `apps/landing/dist` |
+| `npx pnpm@10 run deploy` | Publica o app na Cloudflare (precisa do `build` antes) |
+| `npx pnpm@10 run deploy:site` | Publica a landing na Cloudflare |
 
 Pra testar o TURN no PC, copie `.dev.vars.example` pra `.dev.vars` e preencha. Pra rodar e gerar os apps, veja [docs/APPS.md](docs/APPS.md).
 
@@ -154,22 +127,9 @@ branch da mudança ──PR──> dev ──PR "release"──> main ──tag 
 - **Push-to-talk com o jogo em foco** não dá pra fazer no navegador, porque ele só recebe teclas com a aba em foco.
 - **Sem TURN por enquanto:** quem estiver numa rede que bloqueia conexão direta não vai conectar. Até agora ninguém precisou.
 
-## Roadmap
+## Feito com Claude Code
 
-- [x] MVP web: call por link, mic, câmera, tela, chat, interface em escala de cinza
-- [x] Ajustes de áudio, codec e painel de estatísticas
-- [x] Troca do servidor de mídia (LiveKit) por P2P direto entre os navegadores
-- [x] Tudo hospedado na Cloudflare (Worker + Durable Objects)
-- [x] Volume por pessoa, som de entrada e saída
-- [x] Apps pra Windows, Linux, Android e iOS (v0.1.0)
-- [x] Áudio só do jogo no app desktop, Windows e Linux (v0.2.0)
-- [x] Seletor de janelas com miniaturas e ajuste fino do encoder (v0.3.0)
-- [x] Página inicial com os downloads e abertura animada nos apps (v0.4.0)
-- [x] Link de convite abre direto no app (v0.5.0)
-- [x] Branch `dev`, apps só pra Windows e Android, transmissão com "Assistir", página de apresentação e atualização dentro do app (v0.6.0)
-- [x] Salas fixas com nome, salas recentes e quem está online (v0.7.0)
-- [ ] TURN, se alguém não conseguir conectar direto
-- [ ] Senha ou sala de espera na call
+O código do Simple Call foi escrito com o [Claude Code](https://claude.com/claude-code), o assistente de programação da Anthropic. Por isso a conta `claude` aparece como autora de boa parte dos commits.
 
 ## Licença
 

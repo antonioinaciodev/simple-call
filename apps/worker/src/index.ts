@@ -1,5 +1,5 @@
 import type { Room } from './room';
-import { cleanName, NAMED_PREFIX, newRoomCode, roomObjectName, slugify, isSlug } from './rooms';
+import { cleanName, isNamedRoom, NAMED_PREFIX, newRoomCode, roomObjectName, slugify, isSlug } from './rooms';
 
 export { Room } from './room';
 
@@ -82,6 +82,31 @@ async function roomsStatus(env: Env, list: string | null) {
   );
 }
 
+// Prévia do link de uma sala (WhatsApp, Discord...). Quem monta a prévia é um robô que não roda
+// JavaScript, então o nome da sala tem que vir escrito no próprio HTML da página.
+async function roomPage(req: Request, env: Env, key: string) {
+  const page = await env.ASSETS.fetch(new URL('/', req.url));
+  const objectName = roomObjectName(key);
+  let title = 'Bora entrar? · Simple Call';
+  let description = 'Te chamaram pra uma call. Clica pra entrar, sem conta e sem instalar.';
+  if (objectName && isNamedRoom(key)) {
+    try {
+      const { name } = await roomStub(env, objectName).status();
+      if (name) {
+        title = `${name} · Simple Call`;
+        description = 'Sala fixa. Clica pra entrar na call, sem conta e sem instalar.';
+      }
+    } catch {
+      // Sem resposta da sala: fica a prévia genérica.
+    }
+  }
+  return new HTMLRewriter()
+    .on('title', { element: (el) => void el.setInnerContent(title) })
+    .on('meta[property="og:title"]', { element: (el) => void el.setAttribute('content', title) })
+    .on('meta[property="og:description"]', { element: (el) => void el.setAttribute('content', description) })
+    .transform(page);
+}
+
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
@@ -91,6 +116,13 @@ export default {
     }
 
     if (url.pathname === '/api/health') return Response.json({ ok: true });
+
+    // O app ficava em /app enquanto a landing ocupava a raiz; links antigos continuam valendo.
+    if (url.pathname === '/app' || url.pathname === '/app/') return Response.redirect(new URL('/', url).href, 301);
+
+    if (url.pathname.startsWith('/' + NAMED_PREFIX) && req.method === 'GET') {
+      return roomPage(req, env, decodeURIComponent(url.pathname.slice(1)).replace(/\/$/, ''));
+    }
 
     // Sem corpo: gera o código de uma call rápida. Com { name }: cria uma sala fixa com esse nome.
     if (url.pathname === '/api/rooms' && req.method === 'POST') {

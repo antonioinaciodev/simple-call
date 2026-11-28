@@ -35,7 +35,9 @@ export function Chat({ messages, send, onClose }: Props) {
         </button>
       </div>
       <div className="messages" ref={listRef}>
-        {messages.length === 0 && <p className="muted small">As mensagens somem quando a call acaba.</p>}
+        {messages.length === 0 && (
+          <p className="muted small">Aqui aparecem as mensagens a partir de quando você entrou. Elas somem quando a call acaba.</p>
+        )}
         {messages.map((m, i) => {
           const prev = messages[i - 1];
           // Agrupa mensagens seguidas da mesma pessoa, como no Meet.
