@@ -4,6 +4,7 @@ import type { SetPrefs } from '../App';
 import { isNamedRoom, type RoomStatus } from '../lib/api';
 import { appLink, detectOs, inApp } from '../lib/native';
 import { micConstraints, type Prefs } from '../lib/prefs';
+import { useMicLevel } from '../hooks/useMicLevel';
 import { CopyLinkButton } from './CopyLinkButton';
 
 interface Props {
@@ -92,34 +93,20 @@ export function PreJoin({ room, title, status, missing, onCreate, prefs, setPref
 
   // Microfone ligado: fica aberto enquanto você está aqui, só pra barrinha mostrar que ele
   // está pegando a sua voz. Quem captura de verdade é a call, que abre o seu próprio.
-  const meterRef = useRef<HTMLSpanElement>(null);
+  const [micTrack, setMicTrack] = useState<MediaStreamTrack | null>(null);
+  const meterRef = useMicLevel<HTMLSpanElement>(micTrack);
   useEffect(() => {
     if (!prefs.micOn || camAsking.current) return;
     micAsked.current = true;
     let cancelled = false;
     let stream: MediaStream | undefined;
-    let ctx: AudioContext | undefined;
-    let timer: ReturnType<typeof setInterval> | undefined;
     navigator.mediaDevices
       .getUserMedia({ audio: micConstraints(prefs) })
       .then((s) => {
         if (cancelled) return stopAll(s);
         stream = s;
         setMicError('');
-        ctx = new AudioContext();
-        void ctx.resume();
-        const analyser = ctx.createAnalyser();
-        analyser.fftSize = 512;
-        ctx.createMediaStreamSource(s).connect(analyser);
-        const samples = new Float32Array(analyser.fftSize);
-        timer = setInterval(() => {
-          analyser.getFloatTimeDomainData(samples);
-          let sum = 0;
-          for (const v of samples) sum += v * v;
-          // Raiz da média dos quadrados, esticada pra fala normal encher uns dois terços.
-          const level = Math.min(1, Math.sqrt(sum / samples.length) * 6);
-          meterRef.current?.style.setProperty('--level', level.toFixed(2));
-        }, 80);
+        setMicTrack(s.getAudioTracks()[0] ?? null);
       })
       .catch((err) => {
         micAsked.current = false;
@@ -127,8 +114,7 @@ export function PreJoin({ room, title, status, missing, onCreate, prefs, setPref
       });
     return () => {
       cancelled = true;
-      clearInterval(timer);
-      void ctx?.close();
+      setMicTrack(null);
       if (stream) stopAll(stream);
     };
     // Reabre só se trocar de microfone; os outros ajustes valem na call.

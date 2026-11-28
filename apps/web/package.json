@@ -1,7 +1,7 @@
 {
   "name": "@simple-call/web",
   "private": true,
-  "version": "0.7.1",
+  "version": "0.8.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@capacitor/core": "^8.6.0",
+    "@sapphi-red/web-noise-suppressor": "^0.4.2",
     "lucide-react": "^1.64.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

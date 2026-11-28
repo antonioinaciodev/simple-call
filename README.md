@@ -28,6 +28,7 @@ Este README é a parte técnica. A apresentação, as telas e os downloads ficam
 - **Malha P2P:** cada pessoa tem uma `RTCPeerConnection` com cada uma das outras (até 6 por call). O servidor só troca as mensagens de conexão.
 - **Transmissão sob demanda:** a tela só é anexada à conexão de quem clicou em Assistir, até 8 Mbps no 1080p 60.
 - **Encoder ajustado pra jogo** (`lib/tuning.ts`): codec escolhido pelo que a placa de vídeo dos dois lados aguenta (H.264, VP9, AV1 ou VP8), prioridade da tela sobre a câmera, `degradationPreference` que reduz a resolução antes de perder quadros, Opus com FEC e DTX na voz e estéreo sem cortes no áudio do jogo.
+- **Caminho do mic sob demanda** (`lib/micChain.ts`): com volume em 100% e o filtro do navegador, a faixa do mic vai direto pra conexão, sem custo. Com outro volume ou o filtro "Forte", ela passa por um `GainNode` e pelo RNNoise (`AudioWorklet` com WebAssembly, blocos de 10 ms a 48 kHz), carregado só na primeira vez que alguém escolhe.
 - **Áudio só do jogo** no app de Windows: o áudio do processo da janela escolhida é capturado em C++ e entra na transmissão sem as vozes da call.
 - **Salas fixas** (`/sala/nome`): o nome fica guardado no próprio Durable Object da sala, sem banco à parte. O Worker escreve o nome da sala na prévia do link (Open Graph) com `HTMLRewriter`.
 - **Reconexão:** quem cai fica reservado na sala por um tempo e a conexão é renegociada sozinha (troca de Wi-Fi pro 4G, por exemplo).
@@ -62,8 +63,8 @@ simple-call/
 │   ├── web/              App: React + TypeScript + Vite
 │   │   └── src/
 │   │       ├── components/   Telas e partes da interface (Home, PreJoin, Call, Chat...)
-│   │       ├── hooks/        useSpeaking (quem está falando)
-│   │       └── lib/          mesh.ts (malha P2P), tuning.ts (ajuste do encoder), presets, estatísticas, preferências
+│   │       ├── hooks/        Quem está falando, nível do mic e quem está em cada sala
+│   │       └── lib/          mesh.ts (malha P2P), tuning.ts (ajuste do encoder), micChain.ts (volume e filtro do mic), presets, estatísticas
 │   └── worker/           Cloudflare Worker: API, sinalização e servidores STUN/TURN
 │       └── src/
 │           ├── index.ts      Rotas /api/* e prévia do link das salas

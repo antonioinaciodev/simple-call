@@ -1,5 +1,7 @@
 import { X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useMicLevel } from '../hooks/useMicLevel';
+import { micChainActive, setMicGain, type NoiseLevel } from '../lib/micChain';
 import type { SetPrefs } from '../App';
 import { mobilePlatform, withCallAudio, type AudioOutput, type AudioOutputId } from '../lib/native';
 import type { Prefs } from '../lib/prefs';
@@ -10,6 +12,8 @@ interface Props {
   prefs: Prefs;
   setPrefs: SetPrefs;
   actions: MediaActions;
+  // O seu mic na call agora (com o volume aplicado), pro medidor.
+  mic: MediaStreamTrack | null;
   onClose: () => void;
 }
 
@@ -130,6 +134,33 @@ function Toggle({
   );
 }
 
+// Volume de 0 a 200%, com o número ao lado do nome.
+function Slider({ label, value, onChange, children }: { label: string; value: number; onChange: (v: number) => void; children?: ReactNode }) {
+  const pct = Math.round(value * 100);
+  return (
+    <label className="slider-row">
+      <span className="slider-head">
+        {label}
+        <span className="muted">{pct}%</span>
+      </span>
+      <input type="range" min={0} max={200} step={5} value={pct} onChange={(e) => onChange(Number(e.target.value) / 100)} />
+      {children}
+    </label>
+  );
+}
+
+const NOISE: { id: NoiseLevel; label: string }[] = [
+  { id: 'off', label: 'Deixar' },
+  { id: 'normal', label: 'Normal' },
+  { id: 'strong', label: 'Forte' },
+];
+
+const NOISE_HINT: Record<NoiseLevel, string> = {
+  off: 'Sem filtro: o som do jeito que o mic pega. Bom pra música e microfone bom.',
+  normal: 'O filtro do próprio navegador. Corta ventilador e barulho constante.',
+  strong: 'Uma IA pequena (RNNoise) roda no seu aparelho e corta também teclado, cachorro e conversa ao fundo.',
+};
+
 type Tab = 'audio' | 'stream' | 'look';
 const TABS: { id: Tab; label: string }[] = [
   { id: 'audio', label: 'Áudio' },
@@ -137,8 +168,10 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'look', label: 'Aparência' },
 ];
 
-export function Settings({ prefs, setPrefs, actions, onClose }: Props) {
+export function Settings({ prefs, setPrefs, actions, mic, onClose }: Props) {
   const devices = useDevices();
+  const meterRef = useMicLevel<HTMLSpanElement>(mic);
+  const gainTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const [applying, setApplying] = useState(false);
   const [tab, setTab] = useState<Tab>('audio');
 
@@ -147,6 +180,15 @@ export function Settings({ prefs, setPrefs, actions, onClose }: Props) {
     setApplying(true);
     await actions.applyPrefs({ ...prefs, ...patch }, recapture);
     setApplying(false);
+  }
+
+  // Volume do mic: com o caminho do Web Audio montado muda na hora; senão (estava em 100%)
+  // o mic é reaberto uma vez, quando você para de arrastar.
+  function changeMicGain(v: number) {
+    setPrefs({ micGain: v });
+    clearTimeout(gainTimer.current);
+    if (micChainActive()) setMicGain(v);
+    else gainTimer.current = setTimeout(() => void update({ micGain: v }, 'mic'), 300);
   }
 
   return (
@@ -185,6 +227,29 @@ export function Settings({ prefs, setPrefs, actions, onClose }: Props) {
             </section>
 
             <section>
+              <h3>Volume</h3>
+              <Slider label="Volume da call" value={prefs.callVolume} onChange={(v) => setPrefs({ callVolume: v })} />
+              <Slider label="Volume do seu microfone" value={prefs.micGain} onChange={changeMicGain}>
+                <span className="mic-level" ref={meterRef} aria-hidden>
+                  <span className="mic-meter-bar" />
+                </span>
+              </Slider>
+              <p className="option-hint">O da call vale pra todas as vozes, transmissões e sons juntos, por cima do volume de cada pessoa.</p>
+            </section>
+
+            <section>
+              <h3>Barulho de fundo</h3>
+              <div className="segmented">
+                {NOISE.map(({ id, label }) => (
+                  <button key={id} className={prefs.noise === id ? 'selected' : ''} onClick={() => update({ noise: id }, 'mic')}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <p className="option-hint">{NOISE_HINT[prefs.noise]}</p>
+            </section>
+
+            <section>
               <h3>Qualidade da sua voz</h3>
               <div className="options">
                 {AUDIO_PRESETS.map((q) => (
@@ -206,13 +271,6 @@ export function Settings({ prefs, setPrefs, actions, onClose }: Props) {
 
             <section>
               <h3>Microfone</h3>
-              <Toggle
-                label="Barulho de fundo"
-                hint="Corta ventilador, teclado e barulho da casa."
-                tech="supressão de ruído"
-                checked={prefs.noiseSuppression}
-                onChange={(v) => update({ noiseSuppression: v }, 'mic')}
-              />
               <Toggle
                 label="Eco"
                 hint="Desligue se usa fone e quer o som mais natural."
