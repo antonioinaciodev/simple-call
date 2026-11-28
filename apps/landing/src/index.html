@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#08080a" />
+    <title>Simple Call: a call do seu grupo, sem pesar no jogo</title>
+    <meta name="description" content="Voz, chat e transmissão de tela em 1080p 60, direto entre vocês. Cria a call, manda o link e pronto. Grátis, sem conta e de código aberto." />
+    <link rel="canonical" href="%SITE_URL%/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Simple Call" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:url" content="%SITE_URL%/" />
+    <meta property="og:title" content="Simple Call: a call do seu grupo, sem pesar no jogo" />
+    <meta property="og:description" content="Voz, chat e transmissão de tela em 1080p 60, direto entre vocês. Grátis e sem conta." />
+    <meta property="og:image" content="%SITE_URL%/img/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/fonts/manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/styles.css?v=%VERSION%" />
+    <script src="/main.js?v=%VERSION%" defer></script>
+  </head>
+  <body>
+    <svg class="sprite" aria-hidden="true">
+      <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="m7 10 5 5 5-5" /><path d="M12 15V3" /></symbol>
+      <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" /></symbol>
+      <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></symbol>
+      <symbol id="i-radio" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2" /><path d="M16.24 7.76a6 6 0 0 1 0 8.49M7.76 16.24a6 6 0 0 1 0-8.49M19.07 4.93a10 10 0 0 1 0 14.14M4.93 19.07a10 10 0 0 1 0-14.14" /></symbol>
+      <symbol id="i-screen" viewBox="0 0 24 24"><path d="m9 10 3-3 3 3" /><path d="M12 13V7" /><rect width="20" height="14" x="2" y="3" rx="2" /><path d="M12 17v4" /><path d="M8 21h8" /></symbol>
+      <symbol id="i-vol" viewBox="0 0 24 24"><path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6A1.4 1.4 0 0 1 5.4 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5z" /><path d="M16 9a5 5 0 0 1 0 6" /></symbol>
+      <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" /><circle cx="12" cy="12" r="3" /></symbol>
+      <symbol id="i-gauge" viewBox="0 0 24 24"><path d="m12 14 4-4" /><path d="M3.34 19a10 10 0 1 1 17.32 0" /></symbol>
+      <symbol id="i-invite" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M19 8v6M22 11h-6" /></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></symbol>
+      <symbol id="i-code" viewBox="0 0 24 24"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6" /></symbol>
+      <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7" /></symbol>
+      <symbol id="i-pc" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="3" rx="2" /><path d="M8 21h8M12 17v4" /></symbol>
+      <symbol id="i-phone" viewBox="0 0 24 24"><rect width="14" height="20" x="5" y="2" rx="2" /><path d="M12 18h.01" /></symbol>
+    </svg>
+
+    <div class="bg" aria-hidden="true"></div>
+
+    <header class="nav">
+      <div class="wrap nav-in">
+        <a class="wordmark" href="#topo" aria-label="Simple Call, voltar ao topo">simplecall</a>
+        <nav aria-label="Seções">
+          <a href="#recursos" data-nav="recursos">Recursos</a>
+          <a href="#passos" data-nav="passos">Como funciona</a>
+          <a href="#baixar" data-nav="baixar">Baixar</a>
+        </nav>
+        <a class="btn primary small" href="#baixar"><svg class="i"><use href="#i-download" /></svg>Baixar</a>
+      </div>
+    </header>
+
+    <main id="topo">
+      <section class="hero wrap">
+        <a class="pill" href="https://github.com/antonioinaciodev/simple-call/blob/main/CHANGELOG.md"><span class="live"></span>Novo na v0.7: salas fixas<svg class="i"><use href="#i-arrow" /></svg></a>
+        <h1 class="title">
+          <span class="line"><span class="w">A</span> <span class="w">call</span> <span class="w">do</span> <span class="w">seu</span> <span class="w">grupo,</span></span>
+          <span class="line accent"><span class="w">sem</span> <span class="w">pesar</span> <span class="w">no</span> <span class="w">jogo.</span></span>
+        </h1>
+        <p class="lead">Voz, chat e transmissão de tela em 1080p 60, direto entre vocês. Cria a call, manda o link e pronto.</p>
+        <div class="ctas">
+          <a class="btn primary big" id="cta-main" href="%APP_URL%/"><svg class="i"><use href="#i-globe" /></svg><span>Abrir no navegador</span></a>
+          <a class="btn big" id="cta-web" href="%APP_URL%/" hidden>Abrir no navegador</a>
+        </div>
+        <p class="note"><span id="cta-note">Funciona no Chrome, Edge e Safari, sem instalar</span> · <a href="#baixar">outras versões</a></p>
+
+        <div class="demo tilt" data-fx>
+          <img src="/img/call.webp" width="2160" height="1290" alt="Uma call do Simple Call: a transmissão de um jogo, as pessoas embaixo e o chat ao lado" fetchpriority="high" />
+        </div>
+        <div class="demo-phone">
+          <div class="phone"><div class="screen"><img src="/img/tel-call.webp" width="585" height="1266" alt="Uma call do Simple Call no celular" loading="lazy" /></div></div>
+        </div>
+      </section>
+
+      <section class="features wrap" id="recursos" data-sec="recursos">
+        <div class="feat-side">
+          <h2>Feito pra jogar junto, e nada além disso.</h2>
+          <div class="phone" aria-hidden="true">
+            <div class="screen">
+              <img class="layer on" src="/img/tel-inicio.webp" width="585" height="1266" alt="" decoding="async" />
+              <img class="layer" src="/img/tel-entrada.webp" width="585" height="1266" alt="" decoding="async" />
+              <img class="layer" src="/img/tel-assistir.webp" width="585" height="1266" alt="" decoding="async" />
+              <img class="layer" src="/img/tel-ajustes.webp" width="585" height="1266" alt="" decoding="async" />
+              <img class="layer" src="/img/tel-call.webp" width="585" height="1266" alt="" decoding="async" />
+              <img class="layer" src="/img/tel-visual.webp" width="585" height="1266" alt="" decoding="async" />
+            </div>
+          </div>
+        </div>
+        <ul class="feat-list">
+          <li class="feat on"><h3><svg class="i"><use href="#i-link" /></svg>Só um link</h3><p>Cria a call e manda o link. Sem conta e sem nada pra configurar. Até 6 pessoas.</p></li>
+          <li class="feat"><h3><svg class="i"><use href="#i-radio" /></svg>Direto entre vocês</h3><p>Voz, vídeo e chat vão de um PC pro outro, sem servidor de mídia no meio.</p></li>
+          <li class="feat"><h3><svg class="i"><use href="#i-screen" /></svg>Tela em 1080p 60</h3><p>Transmissão leve pra jogo, no codec que a placa de vídeo de cada um aguenta.</p></li>
+          <li class="feat"><h3><svg class="i"><use href="#i-vol" /></svg>Só o som do jogo</h3><p>No app de Windows, quem assiste ouve o jogo sem ouvir as vozes da call de volta.</p></li>
+          <li class="feat"><h3><svg class="i"><use href="#i-eye" /></svg>Só assiste quem quer</h3><p>A transmissão só chega pra quem clicar em Assistir. Ninguém gasta internet à toa.</p></li>
+          <li class="feat"><h3><svg class="i"><use href="#i-gauge" /></svg>Não pesa no jogo</h3><p>Interface simples, sem anúncio e sem nada rodando por trás. Abre na hora.</p></li>
+        </ul>
+      </section>
+
+      <section class="steps-pin" id="passos" data-sec="passos">
+        <div class="steps-stick wrap">
+          <h2>Três passos.</h2>
+          <div class="stepline"><i></i></div>
+          <ol class="steps">
+            <li class="step"><span class="step-icon"><svg class="i"><use href="#i-link" /></svg></span><span class="sn">01</span><h3>Cria a call</h3><p>Rápida, ou uma sala fixa com nome que vale pra sempre.</p></li>
+            <li class="step"><span class="step-icon"><svg class="i"><use href="#i-invite" /></svg></span><span class="sn">02</span><h3>Manda o link</h3><p>No grupo do WhatsApp, no Discord, onde for. Quem clica escolhe um nome e entra.</p></li>
+            <li class="step"><span class="step-icon"><svg class="i"><use href="#i-screen" /></svg></span><span class="sn">03</span><h3>Joga e transmite</h3><p>Abre a tela em 1080p 60. Quem quiser assistir clica em Assistir.</p></li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="download wrap" id="baixar" data-sec="baixar">
+        <h2>Baixar</h2>
+        <p class="sub">Os apps abrem o mesmo Simple Call do navegador e se atualizam sozinhos. O de Windows tem o seletor de janelas e o áudio só do jogo.</p>
+        <div class="cards">
+          <article class="card" data-os="windows">
+            <header><h3><svg class="i"><use href="#i-pc" /></svg>Windows</h3><span class="tag">seu sistema</span></header>
+            <code>SimpleCall-Windows.exe</code>
+            <p>Windows 10 ou 11. Instala sem pedir administrador.</p>
+            <a class="btn" href="https://github.com/antonioinaciodev/simple-call/releases/latest/download/SimpleCall-Windows.exe"><svg class="i"><use href="#i-download" /></svg>Baixar .exe</a>
+          </article>
+          <article class="card" data-os="android">
+            <header><h3><svg class="i"><use href="#i-phone" /></svg>Android</h3><span class="tag">seu sistema</span></header>
+            <code>SimpleCall-Android.apk</code>
+            <p>Android 7 ou mais novo. Permita instalar apps de fontes desconhecidas.</p>
+            <a class="btn" href="https://github.com/antonioinaciodev/simple-call/releases/latest/download/SimpleCall-Android.apk"><svg class="i"><use href="#i-download" /></svg>Baixar .apk</a>
+          </article>
+          <article class="card" data-os="web">
+            <header><h3><svg class="i"><use href="#i-globe" /></svg>Navegador</h3><span class="tag">seu sistema</span></header>
+            <code>%APP_HOST%</code>
+            <p>Linux, Mac, iPhone ou qualquer PC, sem instalar nada.</p>
+            <a class="btn" href="%APP_URL%/">Abrir no navegador</a>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <div class="wrap">
+        <div class="faq-grid">
+          <div>
+            <h2>Dúvidas</h2>
+            <p class="sub">Não achou o que procurava? <a href="https://github.com/antonioinaciodev/simple-call/issues">Abre uma issue no GitHub.</a></p>
+          </div>
+          <div class="faq">
+            <details open><summary>Precisa criar conta?<svg class="i"><use href="#i-plus" /></svg></summary><p>Não. Você escolhe um nome na hora de entrar e pronto.</p></details>
+            <details><summary>Por que o Windows avisa ao instalar?<svg class="i"><use href="#i-plus" /></svg></summary><p>O app ainda não tem certificado pago. Clique em "Mais informações" e depois em "Executar assim mesmo".</p></details>
+            <details><summary>Minha voz passa por algum servidor?<svg class="i"><use href="#i-plus" /></svg></summary><p>Não. Voz, vídeo e chat vão direto entre os PCs. O servidor só apresenta um pro outro.</p></details>
+            <details><summary>E no iPhone, Mac ou Linux?<svg class="i"><use href="#i-plus" /></svg></summary><p>Funciona pelo navegador, sem instalar nada.</p></details>
+          </div>
+        </div>
+        <div class="foot-bar">
+          <span class="wordmark">simplecall</span>
+          <div>
+            <span>v%VERSION%</span>
+            <a href="https://github.com/antonioinaciodev/simple-call/blob/main/CHANGELOG.md">Novidades</a>
+            <a href="https://github.com/antonioinaciodev/simple-call"><svg class="i"><use href="#i-code" /></svg>Código aberto (MIT)</a>
+          </div>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>
