@@ -4,7 +4,7 @@ Chamadas leves pra jogar e transmitir com os amigos. Estilo Meet: você cria a c
 
 Áudio, vídeo e chat vão **direto entre os navegadores** (WebRTC P2P). A hospedagem fica toda no plano grátis da Cloudflare.
 
-**[Abrir no navegador](https://simplecall.antonioinaciodev.workers.dev/app)** · [Baixar os apps](#baixar) · [Novidades](CHANGELOG.md) · [Como funciona](#como-funciona) · [Rodar no PC](#rodando-no-seu-pc) · [Colocar no ar](docs/DEPLOY.md) · [Arquitetura](docs/ARQUITETURA.md)
+**[Abrir no navegador](https://simplecall.antonioinaciodev.workers.dev/app)** · [Baixar os apps](#baixar) · [Novidades](CHANGELOG.md) · [Como funciona](#como-funciona) · [Rodar no PC](#rodando-no-seu-pc) · [Colocar no ar](docs/DEPLOY.md) · [Arquitetura](docs/ARQUITETURA.md) · [Feito com Claude Code](#feito-com-claude-code)
 
 [![CI](https://github.com/antonioinaciodev/simple-call/actions/workflows/ci.yml/badge.svg)](https://github.com/antonioinaciodev/simple-call/actions/workflows/ci.yml)
 [![Versão](https://img.shields.io/github/v/release/antonioinaciodev/simple-call?label=vers%C3%A3o)](https://github.com/antonioinaciodev/simple-call/releases/latest)
@@ -29,6 +29,7 @@ Os apps abrem o mesmo site por dentro, então as novidades do site chegam sozinh
 
 **Call**
 
+- **Salas fixas com nome:** crie uma sala tipo `/sala/galera-do-lol` com um link que vale pra sempre, como um canal de voz, mas sem conta. A tela inicial mostra as salas recentes, quem está em cada uma agora, e dá pra fixar as favoritas com o alfinete.
 - **Call por link:** crie uma call e entre pelo link ou pelo código (`abc-defg-hij`), só com o nome. Até 6 pessoas por call.
 - **O convite abre no app:** no Android o link já abre direto no app; no Windows, a página da call no navegador tem o botão "Abrir no app".
 - **Microfone e câmera**, com prévia antes de entrar e escolha de dispositivo (mic, câmera e saída de áudio).
@@ -168,8 +169,20 @@ branch da mudança ──PR──> dev ──PR "release"──> main ──tag 
 - [x] Link de convite abre direto no app (v0.5.0)
 - [x] Branch `dev`, apps só pra Windows e Android, transmissão com "Assistir", página de apresentação e atualização dentro do app (v0.6.0)
 - [x] Salas fixas com nome, salas recentes e quem está online (v0.7.0)
+- [x] Alfinete pra fixar salas na tela inicial (v0.7.1)
 - [ ] TURN, se alguém não conseguir conectar direto
 - [ ] Senha ou sala de espera na call
+
+## Feito com Claude Code
+
+O código do Simple Call foi escrito com o [Claude Code](https://claude.com/claude-code), o assistente de programação da Anthropic. Por isso a conta `claude` aparece como autora de boa parte dos commits.
+
+A minha parte:
+
+- **O que o app faz:** cada funcionalidade saiu do que faltava nas calls jogando com os amigos, como transmissão leve em 1080p60, volume por pessoa, áudio só do jogo e salas fixas.
+- **Decisões do projeto:** trocar o servidor de mídia (LiveKit) por P2P direto, hospedar tudo no plano grátis da Cloudflare, priorizar desempenho e manter o visual minimalista em escala de cinza, e ficar só com Windows e Android quando os apps de Linux e iOS não funcionaram bem.
+- **Testes:** cada versão foi testada em calls de verdade, no PC e no celular.
+- **Revisão e lançamento:** revisar e mergear os pull requests, e publicar as versões nas Releases.
 
 ## Licença
 
