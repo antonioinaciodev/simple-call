@@ -126,35 +126,9 @@ branch da mudança ──PR──> dev ──PR "release"──> main ──tag 
 - **Push-to-talk com o jogo em foco** não dá pra fazer no navegador, porque ele só recebe teclas com a aba em foco.
 - **Sem TURN por enquanto:** quem estiver numa rede que bloqueia conexão direta não vai conectar. Até agora ninguém precisou.
 
-## Roadmap
-
-- [x] MVP web: call por link, mic, câmera, tela, chat, interface em escala de cinza
-- [x] Ajustes de áudio, codec e painel de estatísticas
-- [x] Troca do servidor de mídia (LiveKit) por P2P direto entre os navegadores
-- [x] Tudo hospedado na Cloudflare (Worker + Durable Objects)
-- [x] Volume por pessoa, som de entrada e saída
-- [x] Apps pra Windows, Linux, Android e iOS (v0.1.0)
-- [x] Áudio só do jogo no app desktop, Windows e Linux (v0.2.0)
-- [x] Seletor de janelas com miniaturas e ajuste fino do encoder (v0.3.0)
-- [x] Página inicial com os downloads e abertura animada nos apps (v0.4.0)
-- [x] Link de convite abre direto no app (v0.5.0)
-- [x] Branch `dev`, apps só pra Windows e Android, transmissão com "Assistir", página de apresentação e atualização dentro do app (v0.6.0)
-- [x] Salas fixas com nome, salas recentes e quem está online (v0.7.0)
-- [x] Alfinete pra fixar salas na tela inicial (v0.7.1)
-- [x] Landing separada do app, em outra origem
-- [ ] TURN, se alguém não conseguir conectar direto
-- [ ] Senha ou sala de espera na call
-
 ## Feito com Claude Code
 
 O código do Simple Call foi escrito com o [Claude Code](https://claude.com/claude-code), o assistente de programação da Anthropic. Por isso a conta `claude` aparece como autora de boa parte dos commits.
-
-A minha parte:
-
-- **O que o app faz:** cada funcionalidade saiu do que faltava nas calls jogando com os amigos, como transmissão leve em 1080p60, volume por pessoa, áudio só do jogo e salas fixas.
-- **Decisões do projeto:** trocar o servidor de mídia (LiveKit) por P2P direto, hospedar tudo no plano grátis da Cloudflare, priorizar desempenho e manter o visual minimalista em escala de cinza, e ficar só com Windows e Android quando os apps de Linux e iOS não funcionaram bem.
-- **Testes:** cada versão foi testada em calls de verdade, no PC e no celular.
-- **Revisão e lançamento:** revisar e mergear os pull requests, e publicar as versões nas Releases.
 
 ## Licença
 
