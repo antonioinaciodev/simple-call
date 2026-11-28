@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { SetPrefs } from '../App';
 import { isNamedRoom, type RoomStatus } from '../lib/api';
 import { appLink, detectOs, inApp } from '../lib/native';
-import type { Prefs } from '../lib/prefs';
+import { micConstraints, type Prefs } from '../lib/prefs';
 import { CopyLinkButton } from './CopyLinkButton';
 
 interface Props {
@@ -48,20 +48,30 @@ export function PreJoin({ room, title, status, missing, onCreate, prefs, setPref
   const [busy, setBusy] = useState(false);
   // O pedido de permissão do microfone é feito uma vez só aqui, pra não aparecer no meio da call.
   const micAsked = useRef(false);
+  // Enquanto a câmera pede as duas permissões juntas, a barrinha do mic espera (senão o
+  // navegador mostraria dois pedidos). O estado só serve pra ela tentar de novo depois.
+  const camAsking = useRef(false);
+  const [camAsked, setCamAsked] = useState(0);
 
   // Câmera: prévia ao vivo, fechada ao desligar ou sair da tela. Na primeira vez já pede o
   // microfone junto, pra que o navegador mostre um pedido de permissão só.
   useEffect(() => {
     if (!prefs.camOn) return;
     const withMic = prefs.micOn && !micAsked.current;
-    if (withMic) micAsked.current = true;
+    if (withMic) micAsked.current = camAsking.current = true;
+    const done = () => {
+      if (!withMic) return;
+      camAsking.current = false;
+      setCamAsked((n) => n + 1);
+    };
     let stream: MediaStream | undefined;
     let cancelled = false;
     navigator.mediaDevices
       .getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 } }, audio: withMic })
       .then((s) => {
-        // O microfone só precisava da permissão; quem captura de verdade é a call.
+        // O microfone só precisava da permissão; a barrinha abre o dela logo em seguida.
         s.getAudioTracks().forEach((t) => t.stop());
+        done();
         if (cancelled) return stopAll(s);
         stream = s;
         if (videoRef.current) videoRef.current.srcObject = s;
@@ -70,6 +80,7 @@ export function PreJoin({ room, title, status, missing, onCreate, prefs, setPref
       })
       .catch((err) => {
         if (withMic) micAsked.current = false;
+        done();
         setCamError(mediaError(err, withMic ? 'microfone e câmera' : 'câmera'));
       });
     return () => {
@@ -79,21 +90,49 @@ export function PreJoin({ room, title, status, missing, onCreate, prefs, setPref
     // O estado do microfone só importa no primeiro pedido; mudar o mic não deve reabrir a câmera.
   }, [prefs.camOn]);
 
-  // Microfone ligado sem a câmera (ou ligado depois): pede só a permissão do microfone.
+  // Microfone ligado: fica aberto enquanto você está aqui, só pra barrinha mostrar que ele
+  // está pegando a sua voz. Quem captura de verdade é a call, que abre o seu próprio.
+  const meterRef = useRef<HTMLSpanElement>(null);
   useEffect(() => {
-    if (!prefs.micOn || micAsked.current) return;
+    if (!prefs.micOn || camAsking.current) return;
     micAsked.current = true;
+    let cancelled = false;
+    let stream: MediaStream | undefined;
+    let ctx: AudioContext | undefined;
+    let timer: ReturnType<typeof setInterval> | undefined;
     navigator.mediaDevices
-      .getUserMedia({ audio: true })
+      .getUserMedia({ audio: micConstraints(prefs) })
       .then((s) => {
-        stopAll(s);
+        if (cancelled) return stopAll(s);
+        stream = s;
         setMicError('');
+        ctx = new AudioContext();
+        void ctx.resume();
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 512;
+        ctx.createMediaStreamSource(s).connect(analyser);
+        const samples = new Float32Array(analyser.fftSize);
+        timer = setInterval(() => {
+          analyser.getFloatTimeDomainData(samples);
+          let sum = 0;
+          for (const v of samples) sum += v * v;
+          // Raiz da média dos quadrados, esticada pra fala normal encher uns dois terços.
+          const level = Math.min(1, Math.sqrt(sum / samples.length) * 6);
+          meterRef.current?.style.setProperty('--level', level.toFixed(2));
+        }, 80);
       })
       .catch((err) => {
         micAsked.current = false;
         setMicError(mediaError(err, 'microfone'));
       });
-  }, [prefs.micOn]);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+      void ctx?.close();
+      if (stream) stopAll(stream);
+    };
+    // Reabre só se trocar de microfone; os outros ajustes valem na call.
+  }, [prefs.micOn, prefs.micId, camAsked]);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -132,10 +171,16 @@ export function PreJoin({ room, title, status, missing, onCreate, prefs, setPref
           ) : (
             <div className="avatar large">{initial}</div>
           )}
+          {prefs.micOn && !micError && (
+            <span className="mic-meter" ref={meterRef} title="Nível do seu microfone">
+              <Mic size={12} />
+              <span className="mic-meter-bar" />
+            </span>
+          )}
           <div className="preview-controls">
             <button
               type="button"
-              className={`icon-btn ${prefs.micOn ? 'on' : ''}`}
+              className={`icon-btn ${prefs.micOn ? 'accent' : 'off'}`}
               onClick={() => setPrefs({ micOn: !prefs.micOn })}
               aria-label={prefs.micOn ? 'Desligar microfone' : 'Ligar microfone'}
               title={prefs.micOn ? 'Microfone ligado' : 'Microfone desligado'}
@@ -144,7 +189,7 @@ export function PreJoin({ room, title, status, missing, onCreate, prefs, setPref
             </button>
             <button
               type="button"
-              className={`icon-btn ${prefs.camOn ? 'on' : ''}`}
+              className={`icon-btn ${prefs.camOn ? 'active' : ''}`}
               onClick={() => setPrefs({ camOn: !prefs.camOn })}
               aria-label={prefs.camOn ? 'Desligar câmera' : 'Ligar câmera'}
               title={prefs.camOn ? 'Câmera ligada' : 'Câmera desligada'}

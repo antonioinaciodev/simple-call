@@ -24,7 +24,7 @@ export function CopyLinkButton({ label = 'Copiar link', onCopy, compact }: { lab
     );
   }
   return (
-    <button type="button" className="btn ghost small" onClick={copy}>
+    <button type="button" className="btn small copy-link" onClick={copy}>
       {copied ? <Check size={14} /> : <Link size={14} />}
       {copied ? 'Copiado' : label}
     </button>

@@ -36,6 +36,9 @@ export function Tile({ item, fit, onClick }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const fullscreen = useFullscreen(tileRef);
   const controls = useFullscreenControls(fullscreen.active);
+  // No toque não tem hover: o volume de cada pessoa aparece ao tocar no quadro dela.
+  const [volumeOpen, setVolumeOpen] = useState(false);
+  const toggleVolume = item.volume && !isScreen ? () => setVolumeOpen((o) => !o) : undefined;
   const stream = useMemo(() => (track ? new MediaStream([track]) : null), [track]);
 
   // Mostrar a própria tela de volta gasta GPU e cria o "efeito espelho infinito";
@@ -56,16 +59,18 @@ export function Tile({ item, fit, onClick }: Props) {
       ref={tileRef}
       className={[
         'tile',
+        isScreen && 'screen',
         item.speaking && !isScreen && 'speaking',
         (onClick || item.watch) && !fullscreen.active && 'clickable',
         isScreen && !isLocal && showVideo && 'stream-in',
         fullscreen.pseudo && 'pseudo-fullscreen',
         fullscreen.active && (controls.visible ? 'fs-controls' : 'fs-idle'),
+        volumeOpen && 'volume-open',
       ]
         .filter(Boolean)
         .join(' ')}
       // Na tela cheia, clicar ou tocar na imagem mostra (ou esconde) o volume e o botão de sair.
-      onClick={fullscreen.active ? controls.toggle : (item.watch ?? onClick)}
+      onClick={fullscreen.active ? controls.toggle : (item.watch ?? onClick ?? toggleVolume)}
       onDoubleClick={canFullscreen ? fullscreen.toggle : undefined}
     >
       {showVideo ? (
@@ -113,7 +118,11 @@ export function Tile({ item, fit, onClick }: Props) {
           </button>
         </div>
       ) : (
-        <div className="avatar">{name.charAt(0).toUpperCase()}</div>
+        <div className="avatar-wrap">
+          <span className="halo" aria-hidden />
+          <span className="halo" aria-hidden />
+          <div className="avatar">{name.charAt(0).toUpperCase()}</div>
+        </div>
       )}
       <div className="tile-label">
         {item.deafened ? (

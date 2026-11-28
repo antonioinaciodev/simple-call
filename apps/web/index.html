@@ -94,6 +94,7 @@
         // Tema salvo já no primeiro quadro, sem piscar o escuro pra quem usa o claro.
         try {
           var theme = JSON.parse(localStorage.getItem('simplecall:prefs') || '{}').theme;
+          if (theme === 'system') theme = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
           if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
         } catch (e) {}
         // A abertura só aparece nos apps (desktop e celular), uma vez por vez que o app abre.

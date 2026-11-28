@@ -7,6 +7,7 @@ import {
   MicOff,
   MonitorOff,
   MonitorUp,
+  MoreHorizontal,
   PhoneOff,
   Settings as SettingsIcon,
   Video,
@@ -18,7 +19,6 @@ import type { Mesh } from '../lib/mesh';
 import { desktop } from '../lib/native';
 import type { Prefs } from '../lib/prefs';
 import type { MediaActions, Panel } from './Call';
-import { CopyLinkButton } from './CopyLinkButton';
 import { ShareMenu } from './ShareMenu';
 import { SourcePicker } from './SourcePicker';
 
@@ -48,6 +48,8 @@ export function ControlBar({ mesh, actions, prefs, setPrefs, panel, setPanel, un
   const [shareOpen, setShareOpen] = useState(false);
   // No app desktop a tela ou janela é escolhida no seletor do próprio app.
   const [pickerOpen, setPickerOpen] = useState(false);
+  // Celular: estatísticas e ajustes ficam num menu "mais", pra barra caber numa linha só.
+  const [moreOpen, setMoreOpen] = useState(false);
   const { toggleMic, toggleDeafen, toggleCam, share, stopShare } = actions;
   const isMicrophoneEnabled = !!mesh.mic;
   const isDeafened = mesh.deafened;
@@ -69,7 +71,10 @@ export function ControlBar({ mesh, actions, prefs, setPrefs, panel, setPanel, un
       else if (k === 'v') toggleCam();
       else if (k === 's' && canShareScreen) isScreenShareEnabled ? stopShare() : setShareOpen((o) => !o);
       else if (k === 'c') togglePanel('chat');
-      else if (k === 'escape') setShareOpen(false);
+      else if (k === 'escape') {
+        setShareOpen(false);
+        setMoreOpen(false);
+      }
     };
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
@@ -78,12 +83,12 @@ export function ControlBar({ mesh, actions, prefs, setPrefs, panel, setPanel, un
   return (
     <footer className="controls">
       <div className="controls-side">
-        <CopyLinkButton label="Convidar" onCopy={tap} />
+        {mesh.screenPreset && <span className="muted small live-tag">AO VIVO · {mesh.screenPreset.label}</span>}
       </div>
 
-      <div className="controls-main">
+      <div className="controls-main dock">
         <button
-          className={`icon-btn ${isMicrophoneEnabled ? 'on' : 'off'}`}
+          className={`icon-btn ctl-mic ${isMicrophoneEnabled ? 'accent' : 'off'}`}
           onClick={toggleMic}
           title={`${isMicrophoneEnabled ? 'Desligar' : 'Ligar'} microfone (M)`}
           aria-pressed={isMicrophoneEnabled}
@@ -91,7 +96,7 @@ export function ControlBar({ mesh, actions, prefs, setPrefs, panel, setPanel, un
           {isMicrophoneEnabled ? <Mic size={20} /> : <MicOff size={20} />}
         </button>
         <button
-          className={`icon-btn ${isDeafened ? 'off' : 'on'}`}
+          className={`icon-btn ctl-deafen ${isDeafened ? 'off' : ''}`}
           onClick={toggleDeafen}
           title={`${isDeafened ? 'Ligar' : 'Desligar'} o som da call (D)`}
           aria-pressed={isDeafened}
@@ -99,7 +104,7 @@ export function ControlBar({ mesh, actions, prefs, setPrefs, panel, setPanel, un
           {isDeafened ? <HeadphoneOff size={20} /> : <Headphones size={20} />}
         </button>
         <button
-          className={`icon-btn ${isCameraEnabled ? 'on' : 'off'}`}
+          className={`icon-btn ctl-cam ${isCameraEnabled ? 'active' : ''}`}
           onClick={toggleCam}
           title={`${isCameraEnabled ? 'Desligar' : 'Ligar'} câmera (V)`}
           aria-pressed={isCameraEnabled}
@@ -107,7 +112,7 @@ export function ControlBar({ mesh, actions, prefs, setPrefs, panel, setPanel, un
           {isCameraEnabled ? <Video size={20} /> : <VideoOff size={20} />}
         </button>
         {canShareScreen && (
-          <div className="popover-anchor">
+          <div className="popover-anchor ctl-share">
             <button
               className={`icon-btn ${isScreenShareEnabled ? 'active' : ''}`}
               onClick={() => {
@@ -134,17 +139,14 @@ export function ControlBar({ mesh, actions, prefs, setPrefs, panel, setPanel, un
             )}
           </div>
         )}
-        <button className="icon-btn leave" onClick={onLeave} title="Sair da call">
+        <button className="icon-btn leave ctl-leave" onClick={onLeave} title="Sair da call">
           <PhoneOff size={20} />
         </button>
       </div>
 
       <div className="controls-side right">
-        {/* No celular o "Convidar" da esquerda some: aqui fica só o ícone. */}
-        <CopyLinkButton label="Convidar" onCopy={tap} compact />
-        {mesh.screenPreset && <span className="muted small live-tag">AO VIVO · {mesh.screenPreset.label}</span>}
         <button
-          className={`icon-btn small ${showStats ? 'active' : ''}`}
+          className={`icon-btn small desk-only ${showStats ? 'active' : ''}`}
           onClick={() => {
             tap();
             toggleStats();
@@ -155,7 +157,7 @@ export function ControlBar({ mesh, actions, prefs, setPrefs, panel, setPanel, un
           <Activity size={18} />
         </button>
         <button
-          className={`icon-btn small ${panel === 'chat' ? 'active' : ''}`}
+          className={`icon-btn small ctl-chat ${panel === 'chat' ? 'active' : ''}`}
           onClick={() => togglePanel('chat')}
           title="Chat (C)"
           aria-pressed={panel === 'chat'}
@@ -164,13 +166,50 @@ export function ControlBar({ mesh, actions, prefs, setPrefs, panel, setPanel, un
           {unread && <span className="badge" aria-label="Mensagens novas" />}
         </button>
         <button
-          className={`icon-btn small ${panel === 'settings' ? 'active' : ''}`}
+          className={`icon-btn small desk-only ${panel === 'settings' ? 'active' : ''}`}
           onClick={() => togglePanel('settings')}
           title="Ajustes"
           aria-pressed={panel === 'settings'}
         >
           <SettingsIcon size={18} />
         </button>
+        <div className="popover-anchor ctl-more">
+          <button
+            className={`icon-btn small ${moreOpen || panel === 'settings' || showStats ? 'active' : ''}`}
+            onClick={() => {
+              tap();
+              setMoreOpen((o) => !o);
+            }}
+            title="Mais"
+            aria-expanded={moreOpen}
+          >
+            <MoreHorizontal size={18} />
+          </button>
+          {moreOpen && (
+            <div className="popover menu" role="menu">
+              <button
+                role="menuitem"
+                className={showStats ? 'selected' : ''}
+                onClick={() => {
+                  setMoreOpen(false);
+                  toggleStats();
+                }}
+              >
+                <Activity size={16} /> Estatísticas da conexão
+              </button>
+              <button
+                role="menuitem"
+                className={panel === 'settings' ? 'selected' : ''}
+                onClick={() => {
+                  setMoreOpen(false);
+                  setPanel(panel === 'settings' ? null : 'settings');
+                }}
+              >
+                <SettingsIcon size={16} /> Ajustes
+              </button>
+            </div>
+          )}
+        </div>
       </div>
 
       {toast && <div className="toast">{toast}</div>}

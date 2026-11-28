@@ -20,9 +20,25 @@ export function App() {
     });
   }, []);
 
+  // Tema, animações e destaque de quem fala valem pra página toda (atributos no <html>).
   useEffect(() => {
-    document.documentElement.dataset.theme = prefs.theme;
+    const root = document.documentElement;
+    if (prefs.theme !== 'system') {
+      root.dataset.theme = prefs.theme;
+      return;
+    }
+    const mq = matchMedia('(prefers-color-scheme: light)');
+    const apply = () => (root.dataset.theme = mq.matches ? 'light' : 'dark');
+    apply();
+    mq.addEventListener('change', apply);
+    return () => mq.removeEventListener('change', apply);
   }, [prefs.theme]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.dataset.motion = prefs.motion ? 'on' : 'off';
+    root.dataset.speaking = prefs.speakingRing ? 'on' : 'off';
+  }, [prefs.motion, prefs.speakingRing]);
 
   useEffect(() => {
     const onPop = () => setPath(location.pathname);

@@ -20,6 +20,18 @@ Pra publicar uma versão nova, veja [docs/APPS.md](docs/APPS.md#gerar-uma-releas
 - O link de uma **sala fixa** mandado no WhatsApp ou no Discord mostra o **nome da sala** na prévia, com imagem.
 - O README ficou só com a parte técnica.
 
+**Visual novo no app: preto, linhas finas e azul**
+
+- O azul marca o que está ativo: microfone ligado, quem está falando e o botão principal. Microfone e som desligados ficam num vermelho apagado.
+- **Tela inicial nova**: uma barra pra colar link, código ou nome da sala; as salas fixadas viram cartões (o de quem tem gente acende e mostra quem está lá); os recentes ficam numa lista só. A sala fixa nova abre numa janela (no celular, uma folha que sobe de baixo).
+- **Na call**: o nome da sala, um ponto por pessoa (acende quem fala) e o botão Convidar ficam no topo. Quem fala ganha um anel azul pulsando em volta do avatar.
+- Transmissão que você ainda não abriu vira um **aviso no topo** com o botão Assistir, em vez de ocupar um quadro.
+- **Luz ambiente**: as cores da transmissão vazam de leve em volta dela, como numa TV com LED atrás. Custa quase nada: a imagem é lida em 8x4 pixels duas vezes por segundo.
+- **No celular**: os botões ficam numa fileira só (estatísticas e ajustes foram pro "mais"), o chat abre na metade de baixo sem esconder a call, os quadros ocupam a tela toda e o volume de cada pessoa aparece ao tocar no quadro dela.
+- **Pré-entrada**: uma barrinha mostra se o microfone está pegando a sua voz antes de entrar.
+- **Ajustes em abas** (Áudio, Transmissão, Aparência), com chaves no lugar das caixinhas. Em Aparência dá pra escolher o tema (escuro, claro ou do sistema) e desligar a luz ambiente, o anel de quem fala e as animações.
+- Ao sair, a tela mostra quanto tempo você ficou e quem continua na call.
+
 ## v0.7.1 (13/11/2026)
 
 **Alfinete e seção "Fixos" na tela inicial** ([#34](https://github.com/antonioinaciodev/simple-call/pull/34))

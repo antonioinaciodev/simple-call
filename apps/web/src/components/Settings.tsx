@@ -102,21 +102,45 @@ function MobileOutputSelect({ value, onChange }: { value: AudioOutputId | ''; on
   );
 }
 
-function Toggle({ label, hint, checked, onChange }: { label: string; hint: string; checked: boolean; onChange: (v: boolean) => void }) {
+// Liga e desliga. tech: o nome técnico, menor, pra quem procura por ele.
+function Toggle({
+  label,
+  hint,
+  tech,
+  checked,
+  onChange,
+}: {
+  label: string;
+  hint: string;
+  tech?: string;
+  checked: boolean;
+  onChange: (v: boolean) => void;
+}) {
   return (
-    <label className="check">
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+    <label className="switch-row">
       <span>
         {label}
-        <small>{hint}</small>
+        <small>
+          {hint}
+          {tech && <span className="tech"> · {tech}</span>}
+        </small>
       </span>
+      <input type="checkbox" role="switch" className="switch" checked={checked} onChange={(e) => onChange(e.target.checked)} />
     </label>
   );
 }
 
+type Tab = 'audio' | 'stream' | 'look';
+const TABS: { id: Tab; label: string }[] = [
+  { id: 'audio', label: 'Áudio' },
+  { id: 'stream', label: 'Transmissão' },
+  { id: 'look', label: 'Aparência' },
+];
+
 export function Settings({ prefs, setPrefs, actions, onClose }: Props) {
   const devices = useDevices();
   const [applying, setApplying] = useState(false);
+  const [tab, setTab] = useState<Tab>('audio');
 
   async function update(patch: Partial<Prefs>, recapture: 'mic' | 'camera' | 'none' = 'none') {
     setPrefs(patch);
@@ -128,113 +152,159 @@ export function Settings({ prefs, setPrefs, actions, onClose }: Props) {
   return (
     <div className="panel-inner">
       <div className="panel-head">
-        <h2>Ajustes</h2>
+        <h2>Ajustes {applying && <span className="muted small">aplicando…</span>}</h2>
         <button className="icon-btn small ghost" onClick={onClose} aria-label="Fechar ajustes">
           <X size={16} />
         </button>
       </div>
-      <div className="settings">
-        <section>
-          <h3>Dispositivos</h3>
-          <DeviceSelect devices={devices} kind="audioinput" label="Microfone" value={prefs.micId} onChange={(id) => update({ micId: id }, 'mic')} />
-          {mobilePlatform ? (
-            <MobileOutputSelect
-              value={prefs.mobileOutput}
-              onChange={(id) => {
-                setPrefs({ mobileOutput: id });
-                void withCallAudio((p) => p.setOutput({ id })).catch(() => {});
-              }}
-            />
-          ) : (
-            <DeviceSelect devices={devices} kind="audiooutput" label="Saída de áudio" value={prefs.speakerId} onChange={(id) => setPrefs({ speakerId: id })} />
-          )}
-          <DeviceSelect devices={devices} kind="videoinput" label="Câmera" value={prefs.camId} onChange={(id) => update({ camId: id }, 'camera')} />
-        </section>
-
-        <section>
-          <h3>Qualidade do seu áudio {applying && <span className="muted small">aplicando…</span>}</h3>
-          <div className="options">
-            {AUDIO_PRESETS.map((q) => (
-              <label key={q.id} className={`option ${prefs.audioPreset === q.id ? 'selected' : ''}`}>
-                <input
-                  type="radio"
-                  name="audio-preset"
-                  checked={prefs.audioPreset === q.id}
-                  onChange={() => update({ audioPreset: q.id }, 'mic')}
+      <div className="tabs" role="tablist" aria-label="Ajustes">
+        {TABS.map((t) => (
+          <button key={t.id} role="tab" aria-selected={tab === t.id} className={tab === t.id ? 'selected' : ''} onClick={() => setTab(t.id)}>
+            {t.label}
+          </button>
+        ))}
+      </div>
+      <div className="settings" role="tabpanel">
+        {tab === 'audio' && (
+          <>
+            <section>
+              <h3>Dispositivos</h3>
+              <DeviceSelect devices={devices} kind="audioinput" label="Microfone" value={prefs.micId} onChange={(id) => update({ micId: id }, 'mic')} />
+              {mobilePlatform ? (
+                <MobileOutputSelect
+                  value={prefs.mobileOutput}
+                  onChange={(id) => {
+                    setPrefs({ mobileOutput: id });
+                    void withCallAudio((p) => p.setOutput({ id })).catch(() => {});
+                  }}
                 />
-                <span className="option-main">{q.label}</span>
-                <span className="option-hint">
-                  {q.kbps} kbps{q.stereo ? ' · estéreo' : ''}
-                </span>
-              </label>
-            ))}
-          </div>
-          <Toggle
-            label="Cancelamento de eco"
-            hint="Desligue se usa fone e quer o som mais natural."
-            checked={prefs.echoCancellation}
-            onChange={(v) => update({ echoCancellation: v }, 'mic')}
-          />
-          <Toggle
-            label="Supressão de ruído"
-            hint="Corta ventilador, teclado e barulho de fundo."
-            checked={prefs.noiseSuppression}
-            onChange={(v) => update({ noiseSuppression: v }, 'mic')}
-          />
-          <Toggle
-            label="Ganho automático"
-            hint="Ajusta o volume do mic sozinho."
-            checked={prefs.autoGainControl}
-            onChange={(v) => update({ autoGainControl: v }, 'mic')}
-          />
-          <Toggle
-            label="DTX"
-            hint="Não envia nada enquanto você está em silêncio. Economiza banda."
-            checked={prefs.dtx}
-            onChange={(v) => update({ dtx: v })}
-          />
-        </section>
+              ) : (
+                <DeviceSelect devices={devices} kind="audiooutput" label="Saída de áudio" value={prefs.speakerId} onChange={(id) => setPrefs({ speakerId: id })} />
+              )}
+              <DeviceSelect devices={devices} kind="videoinput" label="Câmera" value={prefs.camId} onChange={(id) => update({ camId: id }, 'camera')} />
+            </section>
 
-        <section>
-          <h3>Codec da transmissão</h3>
-          <div className="options">
-            {CODECS.map((c) => (
-              <label key={c.id} className={`option ${prefs.screenCodec === c.id ? 'selected' : ''}`}>
-                <input
-                  type="radio"
-                  name="codec"
-                  checked={prefs.screenCodec === c.id}
-                  onChange={() => update({ screenCodec: c.id })}
-                />
-                <span className="option-main">{c.label}</span>
-                <span className="option-hint">{c.hint}</span>
-              </label>
-            ))}
-          </div>
-          <p className="option-hint">Vale na próxima vez que você transmitir.</p>
-        </section>
+            <section>
+              <h3>Qualidade da sua voz</h3>
+              <div className="options">
+                {AUDIO_PRESETS.map((q) => (
+                  <label key={q.id} className={`option ${prefs.audioPreset === q.id ? 'selected' : ''}`}>
+                    <input
+                      type="radio"
+                      name="audio-preset"
+                      checked={prefs.audioPreset === q.id}
+                      onChange={() => update({ audioPreset: q.id }, 'mic')}
+                    />
+                    <span className="option-main">{q.label}</span>
+                    <span className="option-hint">
+                      {q.kbps} kbps{q.stereo ? ' · estéreo' : ''}
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </section>
 
-        <section>
-          <h3>Sons</h3>
-          <Toggle
-            label="Sons da call"
-            hint="Quando alguém entra, sai, muta, transmite ou manda mensagem, e um toque leve nos botões."
-            checked={prefs.sounds}
-            onChange={(v) => setPrefs({ sounds: v })}
-          />
-        </section>
+            <section>
+              <h3>Microfone</h3>
+              <Toggle
+                label="Barulho de fundo"
+                hint="Corta ventilador, teclado e barulho da casa."
+                tech="supressão de ruído"
+                checked={prefs.noiseSuppression}
+                onChange={(v) => update({ noiseSuppression: v }, 'mic')}
+              />
+              <Toggle
+                label="Eco"
+                hint="Desligue se usa fone e quer o som mais natural."
+                tech="cancelamento de eco"
+                checked={prefs.echoCancellation}
+                onChange={(v) => update({ echoCancellation: v }, 'mic')}
+              />
+              <Toggle
+                label="Volume automático"
+                hint="Ajusta o volume do mic sozinho."
+                tech="ganho automático"
+                checked={prefs.autoGainControl}
+                onChange={(v) => update({ autoGainControl: v }, 'mic')}
+              />
+              <Toggle
+                label="Economizar no silêncio"
+                hint="Não envia nada enquanto você está calado."
+                tech="DTX"
+                checked={prefs.dtx}
+                onChange={(v) => update({ dtx: v })}
+              />
+            </section>
 
-        <section>
-          <h3>Tema</h3>
-          <div className="segmented">
-            <button className={prefs.theme === 'dark' ? 'selected' : ''} onClick={() => setPrefs({ theme: 'dark' })}>
-              Escuro
-            </button>
-            <button className={prefs.theme === 'light' ? 'selected' : ''} onClick={() => setPrefs({ theme: 'light' })}>
-              Claro
-            </button>
-          </div>
-        </section>
+            <section>
+              <h3>Sons</h3>
+              <Toggle
+                label="Sons da call"
+                hint="Quando alguém entra, sai, muta, transmite ou manda mensagem, e um toque leve nos botões."
+                checked={prefs.sounds}
+                onChange={(v) => setPrefs({ sounds: v })}
+              />
+            </section>
+          </>
+        )}
+
+        {tab === 'stream' && (
+          <section>
+            <h3>Formato do vídeo</h3>
+            <div className="options">
+              {CODECS.map((c) => (
+                <label key={c.id} className={`option ${prefs.screenCodec === c.id ? 'selected' : ''}`}>
+                  <input type="radio" name="codec" checked={prefs.screenCodec === c.id} onChange={() => update({ screenCodec: c.id })} />
+                  <span className="option-main">{c.label}</span>
+                  <span className="option-hint">{c.hint}</span>
+                </label>
+              ))}
+            </div>
+            <p className="option-hint">O codec da transmissão. Vale na próxima vez que você transmitir.</p>
+          </section>
+        )}
+
+        {tab === 'look' && (
+          <>
+            <section>
+              <h3>Tema</h3>
+              <div className="segmented">
+                {(
+                  [
+                    ['dark', 'Escuro'],
+                    ['light', 'Claro'],
+                    ['system', 'Do sistema'],
+                  ] as const
+                ).map(([id, label]) => (
+                  <button key={id} className={prefs.theme === id ? 'selected' : ''} onClick={() => setPrefs({ theme: id })}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </section>
+            <section>
+              <h3>Efeitos</h3>
+              <Toggle
+                label="Luz ambiente na transmissão"
+                hint="As cores do jogo vazam de leve em volta da tela."
+                checked={prefs.ambient}
+                onChange={(v) => setPrefs({ ambient: v })}
+              />
+              <Toggle
+                label="Destacar quem fala"
+                hint="Anel pulsando em volta de quem está falando."
+                checked={prefs.speakingRing}
+                onChange={(v) => setPrefs({ speakingRing: v })}
+              />
+              <Toggle
+                label="Animações"
+                hint="Desligue em PC ou celular mais fraco."
+                checked={prefs.motion}
+                onChange={(v) => setPrefs({ motion: v })}
+              />
+            </section>
+          </>
+        )}
       </div>
     </div>
   );
