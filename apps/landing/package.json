@@ -1,0 +1,14 @@
+{
+  "name": "@simple-call/landing",
+  "private": true,
+  "version": "0.7.1",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node build.mjs && wrangler dev --port 3002",
+    "deploy": "node build.mjs && wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "4.150.0"
+  }
+}

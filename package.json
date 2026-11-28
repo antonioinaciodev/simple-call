@@ -10,7 +10,8 @@
     "typecheck": "pnpm -r typecheck",
     "deploy": "pnpm --filter @simple-call/worker exec wrangler deploy --config ../../wrangler.jsonc",
     "deploy:dev": "pnpm --filter @simple-call/worker exec wrangler deploy --config ../../wrangler.jsonc --env dev",
-    "deploy:branch": "node apps/worker/deploy-branch.mjs"
+    "deploy:branch": "node apps/worker/deploy-branch.mjs",
+    "deploy:site": "pnpm --filter @simple-call/landing run deploy"
   },
   "license": "MIT"
 }

@@ -1,4 +1,4 @@
-import { ArrowLeft, Clock, Hash, Pin, PinOff, X } from 'lucide-react';
+import { ArrowUpRight, Clock, Hash, Pin, PinOff, X } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useRoomsStatus } from '../hooks/useRoomsStatus';
 import {
@@ -13,12 +13,12 @@ import {
   slugify,
   type RoomStatus,
 } from '../lib/api';
-import { inApp } from '../lib/native';
+import { inApp, SITE_URL } from '../lib/native';
 import { forgetRoom, loadRecent, rememberRoom, setPinned, type RecentRoom } from '../lib/recent';
 import { UpdateNotice } from './UpdateNotice';
 
 // Início do app: criar uma call rápida ou uma sala fixa, entrar numa, ou voltar pra uma das
-// recentes. No navegador fica em /app; a apresentação e os downloads ficam na raiz (Landing).
+// recentes. Fica na raiz; a apresentação e os downloads ficam na landing (outro site).
 export function Home({ navigate }: { navigate: (to: string) => void }) {
   const [input, setInput] = useState('');
   const [error, setError] = useState('');
@@ -127,15 +127,8 @@ export function Home({ navigate }: { navigate: (to: string) => void }) {
 
         {!inApp && (
           <p className="home-back muted small">
-            <a
-              href="/"
-              onClick={(e) => {
-                if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
-                e.preventDefault();
-                navigate('/');
-              }}
-            >
-              <ArrowLeft size={14} /> Sobre o Simple Call e downloads
+            <a href={SITE_URL}>
+              Sobre o Simple Call e downloads <ArrowUpRight size={14} />
             </a>
           </p>
         )}

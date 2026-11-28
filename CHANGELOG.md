@@ -10,6 +10,16 @@ Cada PR que entra na `dev` escreve o que mudou em "Próxima versão". Ao lançar
 Os instaladores de cada versão estão nas [Releases](https://github.com/antonioinaciodev/simple-call/releases).
 Pra publicar uma versão nova, veja [docs/APPS.md](docs/APPS.md#gerar-uma-release).
 
+## Próxima versão
+
+**Landing nova, separada do app**
+
+- A apresentação e os downloads ganharam um **site próprio** ([simplecall-site](https://simplecall-site.antonioinaciodev.workers.dev)), com a call de exemplo, os recursos com o celular mudando de tela, os três passos e as dúvidas. O botão de baixar já oferece o app do seu sistema.
+- O site é outro endereço, só com arquivos estáticos: não divide nada com o app e não carrega nada de fora.
+- O **app agora fica na raiz** do endereço de sempre. Links antigos com `/app` continuam funcionando.
+- O link de uma **sala fixa** mandado no WhatsApp ou no Discord mostra o **nome da sala** na prévia, com imagem.
+- O README ficou só com a parte técnica.
+
 ## v0.7.1 (13/11/2026)
 
 **Alfinete e seção "Fixos" na tela inicial** ([#34](https://github.com/antonioinaciodev/simple-call/pull/34))

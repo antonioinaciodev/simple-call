@@ -114,9 +114,12 @@ export function detectOs(): Os | null {
   return null;
 }
 
-// Início do app: no navegador a raiz é a página de apresentação e o app fica em /app; dentro dos
-// apps instalados (que abrem a raiz do site) a raiz já é o app.
-export const APP_HOME = inApp ? '/' : '/app';
+// Início do app: a raiz, tanto no navegador quanto nos apps instalados. A apresentação e os
+// downloads ficam na landing, que é outro site (apps/landing).
+export const APP_HOME = '/';
+
+// Endereço da landing. Outra origem de propósito: não divide cookies nem localStorage com o app.
+export const SITE_URL = 'https://simplecall-site.antonioinaciodev.workers.dev';
 
 // Endereço que abre a call no app instalado (o app registra o simplecall:// no sistema).
 // Do navegador, é o único jeito de abrir o app de PC; no Android o link https já abre sozinho.
