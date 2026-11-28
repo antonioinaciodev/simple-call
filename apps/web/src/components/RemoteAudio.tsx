@@ -6,7 +6,7 @@ interface Props {
   mesh: Mesh;
   peer: Peer;
   speakerId: string;
-  // Voz de 0 a 2 (200%); áudio da transmissão de 0 a 1.
+  // Volume final (já com o volume geral da call): 1 = 100%, acima disso passa pelo Web Audio.
   voiceVolume: number;
   streamVolume: number;
   deafened: boolean;

@@ -1802,7 +1802,9 @@ select.input {
   background: var(--strong);
   color: var(--on-strong);
   font-size: 13px;
-  white-space: nowrap;
+  width: max-content;
+  max-width: min(440px, calc(100vw - 32px));
+  text-align: center;
 }
 
 /* ---------- popover de transmissão ---------- */
@@ -2248,6 +2250,37 @@ select.input {
 .switch:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+/* Volume: nome e número em cima, a barra embaixo. */
+.slider-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 4px 0;
+}
+
+.slider-head {
+  display: flex;
+  justify-content: space-between;
+  font-variant-numeric: tabular-nums;
+}
+
+.slider-row input[type='range'] {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+/* Medidor do mic embaixo do volume dele: mostra o nível já com o volume aplicado. */
+.mic-level {
+  display: block;
+  --level: 0;
+}
+
+.mic-level .mic-meter-bar {
+  display: block;
+  width: 100%;
 }
 
 /* ---------- saiu da call ---------- */

@@ -3,9 +3,10 @@ import type { SetPrefs } from '../App';
 import { useSpeaking } from '../hooks/useSpeaking';
 import { getIceServers, isNamedRoom } from '../lib/api';
 import { startAppAudio } from '../lib/desktopAudio';
-import { desktop, withCallAudio } from '../lib/native';
+import { desktop, mobilePlatform, withCallAudio } from '../lib/native';
 import { Mesh, type ChatMessage } from '../lib/mesh';
-import { audioSettings, cameraConstraints, micConstraints, type Prefs } from '../lib/prefs';
+import { processMic, setMicGain } from '../lib/micChain';
+import { audioSettings, cameraConstraints, micConstraints, micOptions, type Prefs } from '../lib/prefs';
 import { screenPreset } from '../lib/screen';
 import { playSound, setSoundOutput, type SoundKind } from '../lib/sounds';
 import { useVoiceVolumes } from '../lib/volumes';
@@ -56,6 +57,25 @@ async function capture(kind: 'audio' | 'video', constraints: MediaTrackConstrain
   return kind === 'audio' ? stream.getAudioTracks()[0] : stream.getVideoTracks()[0];
 }
 
+// O que dizer quando o mic não abre. Bloqueado de vez, o pedido não aparece mais: aí só
+// resta mostrar onde liberar, que muda no navegador, no app do PC e no do celular.
+function micError(e: unknown) {
+  const name = e instanceof DOMException ? e.name : '';
+  if (name === 'NotAllowedError') {
+    if (mobilePlatform) return 'O microfone está bloqueado pro app. Libere em Configurações > Apps > Simple Call > Permissões.';
+    if (desktop) return 'O Windows está bloqueando o microfone. Libere em Configurações > Privacidade > Microfone.';
+    return 'O navegador bloqueou o microfone. Libere no cadeado ao lado do endereço e toque no mic de novo.';
+  }
+  if (name === 'NotFoundError') return 'Nenhum microfone encontrado.';
+  if (name === 'NotReadableError') return 'O microfone está sendo usado por outro programa.';
+  return 'Não deu pra acessar o microfone.';
+}
+
+// Mic já com o volume e a supressão escolhidos nos ajustes (veja micChain).
+async function captureMic(p: Prefs) {
+  return processMic(await capture('audio', micConstraints(p)), micOptions(p));
+}
+
 export function Call({ room, title, prefs, setPrefs, onLeave }: Props) {
   const [mesh, setMesh] = useState<Mesh | null>(null);
   const [, rerender] = useReducer((n: number) => n + 1, 0);
@@ -80,7 +100,7 @@ export function Call({ room, title, prefs, setPrefs, onLeave }: Props) {
   const sound = useCallback((kind: SoundKind, mine = false) => {
     if (!prefsRef.current.sounds) return;
     if (!mine && meshRef.current?.deafened) return;
-    playSound(kind, mine ? 1 : 0.7);
+    playSound(kind, (mine ? 1 : 0.7) * prefsRef.current.callVolume);
   }, []);
 
   useEffect(() => setSoundOutput(prefs.speakerId), [prefs.speakerId]);
@@ -95,9 +115,12 @@ export function Call({ room, title, prefs, setPrefs, onLeave }: Props) {
     return () => void withCallAudio((plugin) => plugin.endCall()).catch(() => {});
   }, []);
 
+  const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const flash = useCallback((msg: string) => {
     setToast(msg);
-    setTimeout(() => setToast(''), 4000);
+    clearTimeout(toastTimer.current);
+    // Instrução comprida (onde liberar o mic) fica mais tempo na tela.
+    toastTimer.current = setTimeout(() => setToast(''), msg.length > 60 ? 8000 : 4000);
   }, []);
 
   useEffect(() => {
@@ -125,12 +148,12 @@ export function Call({ room, title, prefs, setPrefs, onLeave }: Props) {
         setMesh(m);
         // Mic e câmera em paralelo; se um falhar (permissão negada), o outro segue.
         const [mic, cam] = await Promise.allSettled([
-          p.micOn ? capture('audio', micConstraints(p)) : null,
+          p.micOn ? captureMic(p) : null,
           p.camOn ? capture('video', cameraConstraints(p)) : null,
         ]);
         if (cancelled) return;
         if (mic.status === 'fulfilled') m.setMic(mic.value);
-        else flash('Não deu pra acessar o microfone.');
+        else flash(micError(mic.reason));
         if (cam.status === 'fulfilled') m.setCamera(cam.value);
         else flash('Não deu pra acessar a câmera.');
       })
@@ -144,10 +167,11 @@ export function Call({ room, title, prefs, setPrefs, onLeave }: Props) {
 
   const actions = useMemo<MediaActions | null>(() => {
     if (!mesh) return null;
-    const run = async (fn: () => Promise<unknown> | unknown, fail: string) => {
+    const run = async (fn: () => Promise<unknown> | unknown, fail: string | ((e: unknown) => string)) => {
       try {
         await fn();
       } catch (e) {
+        if (typeof fail === 'function') return flash(fail(e));
         // Cancelar o seletor de tela do navegador não é erro.
         if (e instanceof Error && e.name === 'NotAllowedError' && fail.includes('tela')) return;
         flash(fail);
@@ -157,8 +181,9 @@ export function Call({ room, title, prefs, setPrefs, onLeave }: Props) {
       toggleMic: () =>
         run(async () => {
           const on = !mesh.mic;
+          const track = on ? await captureMic(prefsRef.current) : null;
+          // Só depois de abrir: se o mic estiver bloqueado, a próxima call não tenta de novo.
           setPrefs({ micOn: on });
-          const track = on ? await capture('audio', micConstraints(prefsRef.current)) : null;
           // Ligar o mic com o som da call desligado religa o som também, como no Discord.
           if (on && mesh.deafened) {
             mesh.setDeafened(false, track);
@@ -167,7 +192,7 @@ export function Call({ room, title, prefs, setPrefs, onLeave }: Props) {
             mesh.setMic(track);
             sound(on ? 'unmute' : 'mute', true);
           }
-        }, 'Não deu pra acessar o microfone.'),
+        }, micError),
       toggleDeafen: () =>
         run(async () => {
           if (!mesh.deafened) {
@@ -175,11 +200,11 @@ export function Call({ room, title, prefs, setPrefs, onLeave }: Props) {
             mesh.setDeafened(true, null);
             sound('deafen', true);
           } else {
-            const track = micBeforeDeafen.current ? await capture('audio', micConstraints(prefsRef.current)) : null;
+            const track = micBeforeDeafen.current ? await captureMic(prefsRef.current) : null;
             mesh.setDeafened(false, track);
             sound('undeafen', true);
           }
-        }, 'Não deu pra acessar o microfone.'),
+        }, micError),
       toggleCam: () =>
         run(async () => {
           const on = !mesh.camera;
@@ -209,7 +234,8 @@ export function Call({ room, title, prefs, setPrefs, onLeave }: Props) {
         run(async () => {
           mesh.setAudio(audioSettings(next));
           mesh.setCodec(next.screenCodec);
-          if (recapture === 'mic' && mesh.mic) mesh.setMic(await capture('audio', micConstraints(next)));
+          setMicGain(next.micGain);
+          if (recapture === 'mic' && mesh.mic) mesh.setMic(await captureMic(next));
           if (recapture === 'camera' && mesh.camera) mesh.setCamera(await capture('video', cameraConstraints(next)));
         }, 'Não deu pra aplicar o ajuste.'),
     };
@@ -278,7 +304,7 @@ export function Call({ room, title, prefs, setPrefs, onLeave }: Props) {
           {panel === 'chat' ? (
             <Chat messages={messages} send={(text) => mesh.sendChat(text)} onClose={() => setPanel(null)} />
           ) : (
-            <Settings prefs={prefs} setPrefs={setPrefs} actions={actions} onClose={() => setPanel(null)} />
+            <Settings prefs={prefs} setPrefs={setPrefs} actions={actions} mic={mesh.mic} onClose={() => setPanel(null)} />
           )}
         </aside>
       )}
@@ -302,8 +328,8 @@ export function Call({ room, title, prefs, setPrefs, onLeave }: Props) {
           mesh={mesh}
           peer={p}
           speakerId={prefs.speakerId}
-          voiceVolume={volumes.get(p.name)}
-          streamVolume={prefs.streamVolume}
+          voiceVolume={volumes.get(p.name) * prefs.callVolume}
+          streamVolume={prefs.streamVolume * prefs.callVolume}
           deafened={mesh.deafened}
         />
       ))}

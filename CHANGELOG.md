@@ -32,6 +32,13 @@ Pra publicar uma versão nova, veja [docs/APPS.md](docs/APPS.md#gerar-uma-releas
 - **Ajustes em abas** (Áudio, Transmissão, Aparência), com chaves no lugar das caixinhas. Em Aparência dá pra escolher o tema (escuro, claro ou do sistema) e desligar a luz ambiente, o anel de quem fala e as animações.
 - Ao sair, a tela mostra quanto tempo você ficou e quem continua na call.
 
+**Áudio**
+
+- **Barulho de fundo em três níveis**: Deixar, Normal (o filtro do navegador) e **Forte**, que usa o RNNoise, uma IA pequena que roda no seu aparelho e corta também teclado, cachorro e conversa ao fundo. Os arquivos dele só baixam na primeira vez que você escolhe "Forte".
+- **Volume da call** (todas as vozes, transmissões e sons juntos) e **volume do seu microfone** nos ajustes, até 200%, com um medidor pra ver o nível da sua voz. No volume normal o mic vai direto, sem nenhum processamento a mais.
+- **Sons novos**: o mic agora faz um clique curto de interruptor ("tic" pra ligar, "tuc" pra desligar), e entrar ou sair da call é um acorde mais longo e macio. Dá pra distinguir sem olhar.
+- **Mic bloqueado**: tocar no mic dentro da call pede a permissão de novo. Se o navegador, o Windows ou o Android bloqueou de vez, aparece onde liberar.
+
 ## v0.7.1 (13/11/2026)
 
 **Alfinete e seção "Fixos" na tela inicial** ([#34](https://github.com/antonioinaciodev/simple-call/pull/34))

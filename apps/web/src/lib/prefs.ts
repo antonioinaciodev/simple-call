@@ -1,4 +1,5 @@
 import type { AudioSettings, VideoCodec } from './mesh';
+import type { NoiseLevel } from './micChain';
 import type { AudioOutputId } from './native';
 import { audioPreset, type AudioPresetId } from './presets';
 import type { ScreenPresetId } from './screen';
@@ -9,7 +10,8 @@ export interface Prefs {
   camOn: boolean;
   audioPreset: AudioPresetId;
   echoCancellation: boolean;
-  noiseSuppression: boolean;
+  // Barulho de fundo: deixar, o do navegador (normal) ou o RNNoise (forte).
+  noise: NoiseLevel;
   autoGainControl: boolean;
   dtx: boolean;
   screenPreset: ScreenPresetId;
@@ -25,6 +27,9 @@ export interface Prefs {
   // Sons de entrar, sair e mutar; volume do áudio das transmissões (0 a 1).
   sounds: boolean;
   streamVolume: number;
+  // Volume geral da call (vozes, transmissões e sons) e do seu mic, de 0 a 2 (200%).
+  callVolume: number;
+  micGain: number;
   // Dispositivos escolhidos nos ajustes; vazio = padrão do sistema.
   micId: string;
   camId: string;
@@ -41,7 +46,7 @@ export const DEFAULT_PREFS: Prefs = {
   camOn: false,
   audioPreset: 'voice',
   echoCancellation: true,
-  noiseSuppression: true,
+  noise: 'normal',
   autoGainControl: true,
   dtx: true,
   screenPreset: 'game',
@@ -53,6 +58,8 @@ export const DEFAULT_PREFS: Prefs = {
   motion: true,
   sounds: true,
   streamVolume: 1,
+  callVolume: 1,
+  micGain: 1,
   micId: '',
   camId: '',
   speakerId: '',
@@ -66,7 +73,12 @@ const KEY = 'simplecall:prefs';
 export function loadPrefs(): Prefs {
   try {
     const raw = localStorage.getItem(KEY);
-    return raw ? { ...DEFAULT_PREFS, ...JSON.parse(raw) } : DEFAULT_PREFS;
+    if (!raw) return DEFAULT_PREFS;
+    const saved = JSON.parse(raw);
+    // Até a v0.7 era um liga/desliga (noiseSuppression).
+    if (!saved.noise && saved.noiseSuppression === false) saved.noise = 'off';
+    delete saved.noiseSuppression;
+    return { ...DEFAULT_PREFS, ...saved };
   } catch {
     return DEFAULT_PREFS;
   }
@@ -84,7 +96,8 @@ export function micConstraints(p: Prefs): MediaTrackConstraints {
   return {
     deviceId: p.micId ? { exact: p.micId } : undefined,
     echoCancellation: p.echoCancellation,
-    noiseSuppression: p.noiseSuppression,
+    // No "Forte" quem limpa é o RNNoise; os dois juntos deixam a voz abafada.
+    noiseSuppression: p.noise === 'normal',
     autoGainControl: p.autoGainControl,
     channelCount: audioPreset(p.audioPreset).stereo ? 2 : 1,
   };
@@ -102,4 +115,8 @@ export function cameraConstraints(p: Prefs): MediaTrackConstraints {
 export function audioSettings(p: Prefs): AudioSettings {
   const q = audioPreset(p.audioPreset);
   return { maxBitrate: q.kbps * 1000, dtx: p.dtx, stereo: q.stereo };
+}
+
+export function micOptions(p: Prefs) {
+  return { gain: p.micGain, noise: p.noise, stereo: audioPreset(p.audioPreset).stereo };
 }
