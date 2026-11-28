@@ -1,30 +1,51 @@
-/* Paleta só em escala de cinza. Estado ativo = contraste, nunca cor. */
+/* Acabamento "Luz": preto quase total, linhas finas e um azul só pro que está ativo (mic
+   ligado, quem fala, botão principal). O resto continua em escala de cinza. */
 :root,
 :root[data-theme='dark'] {
-  --bg: #0a0a0a;
-  --surface: #141414;
-  --surface-2: #1c1c1c;
-  --surface-3: #262626;
-  --border: #262626;
+  --bg: #040404;
+  --surface: #0c0c0d;
+  --surface-2: #141416;
+  --surface-3: #1e1e21;
+  --border: #1f1f22;
+  --line: rgba(255, 255, 255, 0.16);
   --muted: #8a8a8a;
-  --text: #ededed;
+  --text: #ececec;
   --strong: #fafafa;
   --on-strong: #0a0a0a;
-  --overlay: rgba(10, 10, 10, 0.72);
+  --overlay: rgba(4, 4, 4, 0.72);
+  --accent: #8ec5ff;
+  --on-accent: #04101e;
+  --accent-soft: rgba(142, 197, 255, 0.16);
+  --accent-glow: rgba(142, 197, 255, 0.45);
+  --danger: #ff8a8a;
+  --danger-bg: rgba(255, 110, 110, 0.12);
+  --leave: #5a2626;
+  --on-leave: #ffd9d9;
+  --avatar: #0d0d0d;
   color-scheme: dark;
 }
 
 :root[data-theme='light'] {
-  --bg: #f5f5f5;
-  --surface: #e4e4e4;
-  --surface-2: #d9d9d9;
-  --surface-3: #c8c8c8;
-  --border: #cfcfcf;
-  --muted: #595959;
-  --text: #171717;
+  --bg: #f6f6f7;
+  --surface: #ffffff;
+  --surface-2: #ececee;
+  --surface-3: #dedee2;
+  --border: #dcdce0;
+  --line: rgba(0, 0, 0, 0.16);
+  --muted: #5c5c63;
+  --text: #16161a;
   --strong: #0a0a0a;
   --on-strong: #fafafa;
   --overlay: rgba(250, 250, 250, 0.8);
+  --accent: #1f6fd1;
+  --on-accent: #ffffff;
+  --accent-soft: rgba(31, 111, 209, 0.12);
+  --accent-glow: rgba(31, 111, 209, 0.35);
+  --danger: #c4413f;
+  --danger-bg: rgba(196, 65, 63, 0.1);
+  --leave: #c4413f;
+  --on-leave: #ffffff;
+  --avatar: #ffffff;
   color-scheme: light;
 }
 
@@ -117,7 +138,7 @@ p {
 }
 
 :focus-visible {
-  outline: 2px solid var(--strong);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -148,14 +169,17 @@ p {
 }
 
 .btn.primary {
-  background: var(--strong);
-  color: var(--on-strong);
-  border-color: var(--strong);
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: transparent;
   font-weight: 600;
+  box-shadow: 0 0 22px -4px var(--accent-glow);
 }
 
 .btn.primary:hover:not(:disabled) {
-  background: var(--text);
+  background: var(--accent);
+  filter: brightness(1.08);
+  box-shadow: 0 0 30px -4px var(--accent-glow);
 }
 
 .btn.ghost {
@@ -181,6 +205,8 @@ p {
   height: 40px;
   width: 100%;
   padding: 0 14px;
+  color: var(--text);
+  font-size: 14px;
   border-radius: 10px;
   border: 1px solid var(--border);
   background: var(--surface);
@@ -188,7 +214,8 @@ p {
 }
 
 .input:focus {
-  border-color: var(--muted);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 select.input {
@@ -202,10 +229,10 @@ select.input {
   width: 46px;
   height: 46px;
   border-radius: 50%;
-  border: 1px solid var(--border);
-  background: var(--surface-2);
+  border: 1px solid var(--line);
+  background: transparent;
   cursor: pointer;
-  transition: background 120ms, color 120ms, border-color 120ms, transform 90ms;
+  transition: background 120ms, color 120ms, border-color 120ms, box-shadow 160ms, transform 90ms;
 }
 
 /* Afundar de leve ao clicar: resposta na hora, sem esperar nada. */
@@ -233,32 +260,47 @@ select.input {
   background: transparent;
 }
 
-/* Mic/câmera desligados ficam invertidos (claro no tema escuro), pra chamar atenção sem cor. */
-.icon-btn.off {
-  background: var(--strong);
-  color: var(--on-strong);
-  border-color: var(--strong);
+/* Mic ligado acende em azul; desligado (mic, som da call, câmera) fica num vermelho apagado. */
+.icon-btn.accent {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: transparent;
+  box-shadow: 0 0 22px -2px var(--accent-glow);
 }
 
-.icon-btn.off:hover {
-  background: var(--text);
+.icon-btn.accent:hover:not(:disabled) {
+  background: var(--accent);
+  filter: brightness(1.08);
+}
+
+.icon-btn.off {
+  background: var(--danger-bg);
+  color: var(--danger);
+  border-color: transparent;
+}
+
+.icon-btn.off:hover:not(:disabled) {
+  background: var(--danger-bg);
+  filter: brightness(1.25);
 }
 
 .icon-btn.active {
-  border-color: var(--strong);
-  background: var(--surface-3);
+  border-color: transparent;
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 
 .icon-btn.leave {
   width: 64px;
   border-radius: 999px;
-  background: var(--surface-3);
-  border-color: var(--muted);
+  background: var(--leave);
+  color: var(--on-leave);
+  border-color: transparent;
 }
 
-.icon-btn.leave:hover {
-  background: var(--strong);
-  color: var(--on-strong);
+.icon-btn.leave:hover:not(:disabled) {
+  background: var(--leave);
+  filter: brightness(1.2);
 }
 
 .badge {
@@ -269,8 +311,8 @@ select.input {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--strong);
-  box-shadow: 0 0 0 2px var(--surface-2);
+  background: var(--accent);
+  box-shadow: 0 0 0 2px var(--bg);
 }
 
 /* ---------- início e pré-entrada ---------- */
@@ -297,10 +339,10 @@ select.input {
 }
 
 .dot {
-  width: 12px;
-  height: 12px;
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
-  background: var(--strong);
+  background: var(--accent);
 }
 
 .home-actions {
@@ -340,76 +382,333 @@ select.input {
   text-decoration-color: var(--text);
 }
 
-/* Nova call e Nova sala fixa lado a lado; a call rápida é a ação principal. */
-.home-create {
-  display: grid;
-  grid-template-columns: 1.4fr 1fr;
-  gap: 8px;
-}
+/* ---------- tela inicial ---------- */
 
-.btn.active {
-  border-color: var(--muted);
-  background: var(--surface-3);
-}
-
-/* Sala fixa: formulário que abre embaixo dos botões. */
-.fixed-form {
+.home-page {
+  min-height: 100%;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 16px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--surface);
-  animation: rise-small 160ms ease-out;
 }
 
-.fixed-form .input {
-  background: var(--bg);
-}
-
-.fixed-form .error {
-  margin-top: 0;
-}
-
-.fixed-form .error a,
-.fixed-link .code {
-  color: var(--text);
-}
-
-.fixed-link .code {
-  word-break: break-all;
-}
-
-.row-actions {
+.home-top {
   display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 22px 20px 0;
+}
+
+.home-top .wordmark {
+  margin: 0;
+  font-size: 16px;
+}
+
+.name-chip {
+  display: inline-flex;
+  align-items: center;
   gap: 8px;
+  max-width: 50%;
+  padding: 4px 14px 4px 4px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-/* Salas recentes: uma linha por sala, com quem está nela agora. */
-.recent {
-  margin-top: 40px;
+.avatar.tiny {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  font-size: 11px;
 }
 
-.recent-title {
+.home-main {
+  flex: 1;
+  width: 100%;
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 28px 20px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.home-main > .error {
+  margin-top: -12px;
+}
+
+/* Barra de colar o link e o Nova call lado a lado (no celular o Nova call desce). */
+.home-bar {
+  display: flex;
+  gap: 12px;
+  align-items: stretch;
+}
+
+.join-bar {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 54px;
+  padding: 0 6px 0 16px;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  transition: border-color 120ms, box-shadow 160ms;
+}
+
+.join-bar:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.join-bar input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 15px;
+}
+
+.join-bar input::placeholder {
+  color: var(--muted);
+}
+
+.join-bar .btn {
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 12px;
+}
+
+.new-call {
+  height: 54px;
+  padding: 0 26px;
+  font-size: 15px;
+}
+
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.section-head h2 {
+  font-size: 13px;
   font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  margin-bottom: 8px;
+  color: var(--muted);
 }
 
-.recent ul {
+.section-hint {
+  margin-top: 10px;
+}
+
+.section-hint svg {
+  vertical-align: -2px;
+}
+
+/* Salas fixadas em cartões. A que tem gente acende. */
+.room-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.room-tile {
+  position: relative;
+  min-height: 132px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  animation: rise-small 240ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  transition: border-color 160ms, box-shadow 200ms, transform 120ms;
+}
+
+.room-tile:hover {
+  border-color: var(--line);
+}
+
+.room-tile:active {
+  transform: scale(0.98);
+}
+
+.room-tile.live {
+  border-color: color-mix(in srgb, var(--accent) 50%, transparent);
+  background:
+    radial-gradient(90% 70% at 50% 125%, var(--accent-soft), transparent 70%),
+    var(--surface);
+  box-shadow: 0 0 34px -12px var(--accent-glow);
+}
+
+/* O cartão todo é um botão; o alfinete fica por cima dele. */
+.room-tile-open {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+
+.room-tile-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: auto;
+  pointer-events: none;
+}
+
+.room-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  color: var(--muted);
+}
+
+.room-tile.live .room-icon {
+  color: var(--accent);
+}
+
+.live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.room-tile-name {
+  margin-top: 14px;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.room-tile-sub {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 13px;
+  pointer-events: none;
+}
+
+.room-tile-names {
+  flex: 1;
+  min-width: 0;
+  color: var(--accent);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.room-tile-go {
+  flex: none;
+  color: var(--accent);
+}
+
+.avatar-stack {
+  display: flex;
+  flex: none;
+}
+
+.avatar-stack .avatar {
+  width: 22px;
+  height: 22px;
+  font-size: 10px;
+  box-shadow: 0 0 0 2px var(--surface);
+}
+
+.avatar-stack .avatar + .avatar {
+  margin-left: -6px;
+}
+
+.room-tile-action {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  opacity: 0;
+  transition: opacity 120ms;
+}
+
+/* O alfinete fica no canto de cima; o resto do topo deixa espaço pra ele. */
+.room-tile-top {
+  padding-right: 34px;
+}
+
+.room-tile:hover .room-tile-action,
+.room-tile-action:focus-visible {
+  opacity: 1;
+}
+
+/* Cartão de criar: tracejado, com o + no meio. */
+.room-tile.add {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1.5px dashed var(--line);
+  background: transparent;
+  color: var(--muted);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.room-tile.add:hover {
+  color: var(--text);
+  border-color: var(--muted);
+}
+
+/* Recentes: um grupo só, uma linha por sala. */
+.group {
   list-style: none;
   margin: 0;
   padding: 0;
-  border-top: 1px solid var(--border);
+  border-radius: 18px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  overflow: hidden;
 }
 
-.recent-item {
+.recent-row {
   position: relative;
   display: flex;
   align-items: center;
-  border-bottom: 1px solid var(--border);
+  padding-right: 6px;
+  animation: rise-small 240ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.recent-row + .recent-row {
+  border-top: 1px solid var(--border);
 }
 
 .recent-open {
@@ -418,19 +717,18 @@ select.input {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px 8px;
+  padding: 13px 8px 13px 14px;
   border: 0;
   background: transparent;
   color: inherit;
   font: inherit;
   text-align: left;
   cursor: pointer;
-  border-radius: 8px;
   transition: background 120ms;
 }
 
-.recent-open:hover {
-  background: var(--surface);
+.recent-row:hover {
+  background: var(--surface-2);
 }
 
 .recent-icon {
@@ -439,8 +737,6 @@ select.input {
   width: 32px;
   height: 32px;
   flex: none;
-  border-radius: 8px;
-  background: var(--surface-2);
   color: var(--muted);
 }
 
@@ -462,6 +758,11 @@ select.input {
   font-weight: 500;
 }
 
+.recent-chevron {
+  flex: none;
+  color: var(--muted);
+}
+
 .presence {
   flex: none;
   display: inline-flex;
@@ -471,17 +772,18 @@ select.input {
 }
 
 .presence.on {
-  color: var(--text);
+  color: var(--accent);
   font-weight: 500;
 }
 
-/* Bolinha de "tem gente": cheia e pulsando de leve, sem cor (paleta só em cinza). */
+/* Bolinha de "tem gente": azul e pulsando de leve. */
 .presence-dot {
   width: 7px;
   height: 7px;
   flex: none;
   border-radius: 50%;
-  background: var(--strong);
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent-glow);
   animation: pulse 2.4s ease-in-out infinite;
 }
 
@@ -492,20 +794,139 @@ select.input {
   transition: opacity 120ms;
 }
 
-.recent-item:hover .recent-action,
+.recent-row:hover .recent-action,
 .recent-action:focus-visible {
   opacity: 1;
 }
 
 /* No toque não tem hover: alfinete e X ficam sempre à mostra, só mais apagados. */
 @media (hover: none) {
-  .recent-action {
+  .recent-action,
+  .room-tile-action {
     opacity: 0.6;
+  }
+
+  .recent-chevron {
+    display: none;
   }
 }
 
-.recent + .recent {
-  margin-top: 28px;
+/* Nova sala fixa: janela no meio (PC) ou folha que sobe de baixo (celular). */
+.fixed-form {
+  gap: 14px;
+  padding: 20px;
+  overflow: visible;
+}
+
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sheet-head h2 {
+  font-size: 18px;
+}
+
+.sheet-grip {
+  display: none;
+}
+
+.fixed-form .input {
+  height: 46px;
+  background: var(--bg);
+}
+
+.modal.fixed-form > p {
+  padding: 0;
+}
+
+.fixed-form .error {
+  margin-top: 0;
+}
+
+.fixed-form .error a,
+.fixed-link .code {
+  color: var(--text);
+}
+
+.fixed-url {
+  color: var(--accent) !important;
+  word-break: break-all;
+}
+
+@media (max-width: 720px) {
+  .home-top {
+    padding: 16px 16px 0;
+  }
+
+  .home-main {
+    padding: 22px 16px calc(96px + var(--safe-bottom));
+    gap: 24px;
+  }
+
+  .home-bar {
+    flex-direction: column;
+  }
+
+  /* Nova call no alcance do polegar. */
+  .new-call {
+    position: fixed;
+    left: calc(16px + var(--safe-left));
+    right: calc(16px + var(--safe-right));
+    bottom: calc(16px + var(--safe-bottom));
+    z-index: 10;
+    height: 56px;
+  }
+
+  .room-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .room-tile.add.wide {
+    grid-column: 1 / -1;
+    min-height: 64px;
+  }
+
+  .room-tile {
+    min-height: 124px;
+    padding: 14px;
+  }
+
+  .room-tile-name {
+    font-size: 17px;
+  }
+
+  .sheet-backdrop {
+    place-items: end stretch;
+    padding: 0;
+  }
+
+  .modal.sheet {
+    width: 100%;
+    max-height: 90vh;
+    border-radius: 24px 24px 0 0;
+    border-bottom: 0;
+    padding-bottom: calc(20px + var(--safe-bottom));
+    animation: sheet-up 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .sheet-grip {
+    display: block;
+    align-self: center;
+    width: 40px;
+    height: 4px;
+    margin: -8px 0 2px;
+    border-radius: 4px;
+    background: var(--surface-3);
+  }
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
 }
 
 /* Na pré-entrada e no topo da call: nome da sala fixa. */
@@ -529,7 +950,9 @@ select.input {
 
 @media (prefers-reduced-motion: reduce) {
   .presence-dot,
-  .fixed-form {
+  .room-tile,
+  .recent-row,
+  .modal.sheet {
     animation: none;
   }
 }
@@ -572,7 +995,7 @@ select.input {
   right: 0;
   bottom: 0;
   height: 2px;
-  background: var(--strong);
+  background: var(--accent);
   transform-origin: left;
   transition: transform 200ms linear;
 }
@@ -667,10 +1090,11 @@ select.input {
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: var(--surface-3);
+  background: var(--avatar);
+  border: 1px solid var(--line);
   color: var(--text);
   font-size: 28px;
-  font-weight: 600;
+  font-weight: 400;
   user-select: none;
 }
 
@@ -695,11 +1119,62 @@ select.input {
   grid-template-areas: 'top top' 'stage panel' 'controls controls';
 }
 
+.call {
+  overflow: hidden;
+}
+
 .call-top {
   grid-area: top;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   padding: 12px 16px 4px;
+}
+
+.call-title {
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.call-title .code {
+  font-size: 13px;
+}
+
+.call-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   color: var(--muted);
   font-size: 12px;
+  white-space: nowrap;
+}
+
+/* Um ponto por pessoa na call; o de quem fala acende em azul. */
+.pdots {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.pdots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--line);
+  transition:
+    background-color 150ms,
+    box-shadow 150ms;
+}
+
+.pdots i.on {
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent-glow);
+}
+
+.copy-link {
+  flex: none;
 }
 
 .server-down {
@@ -741,8 +1216,120 @@ select.input {
 }
 
 .focus-main {
+  position: relative;
   min-height: 0;
   display: grid;
+}
+
+/* Com aviso de transmissão, ele fica numa linha só dele, em cima. */
+.focus-layout:has(> .stream-banners) {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.focus-layout > .stream-banners {
+  grid-column: 1 / -1;
+}
+
+.stage-col {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.stage-col .grid {
+  flex: 1;
+  min-height: 0;
+}
+
+.stream-banners {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.stream-banner {
+  animation: rise-small 200ms ease-out;
+  width: min(100%, 520px);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 8px 8px 14px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.stream-banner svg {
+  flex: none;
+  color: var(--accent);
+}
+
+.stream-banner span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stream-banner strong {
+  font-weight: 600;
+}
+
+/* Luz ambiente: um degradê com as cores das bordas da transmissão, desfocado atrás dela. As
+   faixas pretas do vídeo ficam transparentes pra luz aparecer ali também. */
+@property --amb-l {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: transparent;
+}
+
+@property --amb-r {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: transparent;
+}
+
+@property --amb-t {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: transparent;
+}
+
+@property --amb-b {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: transparent;
+}
+
+.ambient {
+  position: absolute;
+  inset: 2% 1%;
+  border-radius: 32px;
+  background:
+    linear-gradient(to right, var(--amb-l), transparent 40%, transparent 60%, var(--amb-r)),
+    linear-gradient(to bottom, var(--amb-t), transparent 45%, transparent 55%, var(--amb-b));
+  filter: blur(48px) saturate(1.4);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 800ms,
+    --amb-l 600ms linear,
+    --amb-r 600ms linear,
+    --amb-t 600ms linear,
+    --amb-b 600ms linear;
+}
+
+.ambient.lit {
+  opacity: 0.6;
+}
+
+.ambient + .tile,
+.ambient + .tile video {
+  background: transparent;
 }
 
 .strip {
@@ -776,15 +1363,63 @@ select.input {
   place-items: center;
   outline: 2px solid transparent;
   outline-offset: -2px;
-  transition: outline-color 100ms;
+  transition:
+    outline-color 100ms,
+    box-shadow 200ms;
 }
 
 .tile.speaking {
-  outline-color: var(--strong);
+  outline-color: var(--accent);
+  box-shadow: 0 0 24px -6px var(--accent-glow);
 }
 
 .tile.clickable {
   cursor: pointer;
+}
+
+/* Anel de quem fala: dois halos que saem do avatar, um atrás do outro. */
+.avatar-wrap {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.halo {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid var(--accent);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.tile.speaking .halo {
+  animation: halo 1.6s ease-out infinite;
+}
+
+.tile.speaking .halo + .halo {
+  animation-delay: 0.8s;
+}
+
+@keyframes halo {
+  from {
+    transform: scale(1);
+    opacity: 0.8;
+  }
+  to {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+
+/* Quem desligou o destaque de quem fala nos ajustes. */
+:root[data-speaking='off'] .tile.speaking {
+  outline-color: transparent;
+  box-shadow: none;
+}
+
+:root[data-speaking='off'] .halo {
+  display: none;
 }
 
 .tile video {
@@ -886,7 +1521,7 @@ select.input {
 .tile-volume input[type='range'] {
   min-width: 0;
   width: 96px;
-  accent-color: var(--strong);
+  accent-color: var(--accent);
   cursor: pointer;
 }
 
@@ -908,6 +1543,13 @@ select.input {
   .tile-action,
   .tile-volume {
     opacity: 1;
+  }
+
+  /* Volume de cada pessoa: escondido até tocar no quadro (senão cobre o avatar no celular).
+     O da transmissão continua sempre à mostra. */
+  .tile:not(.screen):not(.volume-open) .tile-volume {
+    opacity: 0;
+    pointer-events: none;
   }
 }
 
@@ -1084,6 +1726,55 @@ select.input {
   gap: 10px;
 }
 
+/* Os botões principais numa base só, com um fio de luz azul em cima. */
+.dock {
+  padding: 6px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.dock .icon-btn:not(.accent):not(.off):not(.active):not(.leave) {
+  border-color: transparent;
+}
+
+.ctl-more {
+  display: none;
+}
+
+/* Menu do "mais" (celular): sai do canto direito em vez do centro. */
+.popover.menu {
+  animation: rise-small 140ms ease-out;
+  left: auto;
+  right: 0;
+  transform: none;
+  width: 200px;
+  padding: 6px;
+  gap: 2px;
+}
+
+.popover.menu button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.popover.menu button:hover,
+.popover.menu button.selected {
+  background: var(--surface-2);
+}
+
+.popover.menu button.selected svg {
+  color: var(--accent);
+}
+
 .controls-side {
   display: flex;
   align-items: center;
@@ -1092,10 +1783,6 @@ select.input {
 
 .controls-side.right {
   justify-content: flex-end;
-}
-
-.copy-compact {
-  display: none;
 }
 
 .live-tag {
@@ -1173,7 +1860,7 @@ select.input {
 
 .option input {
   grid-row: span 2;
-  accent-color: var(--strong);
+  accent-color: var(--accent);
   margin: 3px 0 0;
 }
 
@@ -1195,7 +1882,7 @@ select.input {
 }
 
 .check input {
-  accent-color: var(--strong);
+  accent-color: var(--accent);
   margin-top: 3px;
 }
 
@@ -1434,6 +2121,11 @@ select.input {
   gap: 8px;
 }
 
+/* Sem nenhum dispositivo pra escolher, a seção some em vez de ficar só o título. */
+.settings section:has(> h3:only-child) {
+  display: none;
+}
+
 .segmented {
   display: inline-flex;
   padding: 3px;
@@ -1454,6 +2146,181 @@ select.input {
 .segmented button.selected {
   background: var(--strong);
   color: var(--on-strong);
+}
+
+/* Abas dos ajustes: Áudio, Transmissão, Aparência. */
+.tabs {
+  display: flex;
+  gap: 4px;
+  padding: 8px 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.tabs button {
+  position: relative;
+  padding: 8px 10px 10px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.tabs button:hover {
+  color: var(--text);
+}
+
+.tabs button.selected {
+  color: var(--text);
+}
+
+.tabs button.selected::after {
+  content: '';
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+/* Uma opção por linha: o texto na esquerda e a chave na direita. */
+.switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 6px 0;
+  cursor: pointer;
+}
+
+.switch-row > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tech {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.switch {
+  appearance: none;
+  flex: none;
+  position: relative;
+  width: 36px;
+  height: 20px;
+  margin: 0;
+  border-radius: 999px;
+  background: var(--surface-3);
+  border: 1px solid var(--line);
+  cursor: pointer;
+  transition:
+    background-color 150ms,
+    border-color 150ms;
+}
+
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--muted);
+  transition:
+    transform 180ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    background-color 150ms;
+}
+
+.switch:checked {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.switch:checked::after {
+  transform: translateX(16px);
+  background: var(--accent);
+}
+
+.switch:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ---------- saiu da call ---------- */
+
+.left-call {
+  animation: rise-small 200ms ease-out;
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  text-align: center;
+}
+
+.left-call h1 {
+  margin: 0;
+}
+
+.left-stats {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  color: var(--muted);
+}
+
+.left-stats strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.left-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+/* ---------- nível do microfone na pré-entrada ---------- */
+
+.mic-meter {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 999px;
+  background: var(--overlay);
+  backdrop-filter: blur(6px);
+  color: var(--muted);
+  --level: 0;
+}
+
+.mic-meter-bar {
+  position: relative;
+  width: 56px;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.mic-meter-bar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--accent);
+  transform-origin: left;
+  transform: scaleX(var(--level));
+  transition: transform 80ms linear;
 }
 
 /* ---------- estatísticas ---------- */
@@ -1545,10 +2412,6 @@ select.input {
     display: none;
   }
 
-  .copy-compact {
-    display: inline-grid;
-  }
-
   .controls {
     gap: 10px;
     padding: 8px 12px 12px;
@@ -1565,5 +2428,145 @@ select.input {
   .icon-btn {
     width: 42px;
     height: 42px;
+  }
+}
+
+@media (max-width: 720px) {
+  .call-top {
+    padding: 10px 12px 2px;
+  }
+
+  .call-title {
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  /* Uma fileira só de botões: os de ajuste vão pro "mais" e o de sair fica no fim. */
+  .controls {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    margin: 0 12px 12px;
+    padding: 6px;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--accent) 22%, transparent);
+  }
+
+  .controls-side,
+  .controls-main,
+  .controls-side:first-child {
+    display: contents;
+  }
+
+  .dock {
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .controls .desk-only {
+    display: none;
+  }
+
+  .ctl-more {
+    display: block;
+  }
+
+  .ctl-mic {
+    order: 1;
+  }
+  .ctl-deafen {
+    order: 2;
+  }
+  .ctl-cam {
+    order: 3;
+  }
+  .ctl-share {
+    order: 4;
+  }
+  .ctl-chat {
+    order: 5;
+  }
+  .ctl-more {
+    order: 6;
+  }
+  .ctl-leave {
+    order: 7;
+  }
+
+  .controls .icon-btn,
+  .controls .icon-btn.small {
+    width: 42px;
+    height: 42px;
+  }
+
+  /* O popover de transmissão sai do botão; no celular ele se alinha com a tela. */
+  .ctl-share .popover {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: calc(76px + var(--safe-bottom));
+    width: auto;
+    transform: none;
+    animation: rise-small 140ms ease-out;
+  }
+
+  .popover.menu {
+    bottom: calc(100% + 14px);
+  }
+
+  /* Chat no celular: metade de baixo, e a call continua visível em cima. */
+  .call.with-panel.panel-chat {
+    grid-template-rows: auto minmax(0, 1fr) minmax(0, 1.2fr) auto;
+    grid-template-areas: 'top' 'stage' 'panel' 'controls';
+  }
+
+  .call.with-panel.panel-chat .stage-wrap {
+    display: block;
+  }
+
+  .call.with-panel.panel-chat .panel {
+    padding: 0 12px 8px;
+  }
+
+  .panel-chat .panel-inner {
+    animation: rise-small 180ms ease-out;
+  }
+
+  .stream-banner {
+    padding: 6px 6px 6px 12px;
+  }
+
+  .left-actions {
+    flex-direction: column;
+  }
+}
+
+/* Animações desligadas nos ajustes: tudo muda na hora. */
+:root[data-motion='off'] *,
+:root[data-motion='off'] *::before,
+:root[data-motion='off'] *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .halo,
+  .stream-banner,
+  .left-call {
+    animation: none;
+  }
+}
+
+/* Celular em pé: cada quadro ocupa a célula toda (a câmera é cortada nas bordas), em vez de
+   faixas 16:9 pequenas com espaço sobrando. */
+@media (max-width: 720px) and (orientation: portrait) {
+  .cell .tile {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
   }
 }

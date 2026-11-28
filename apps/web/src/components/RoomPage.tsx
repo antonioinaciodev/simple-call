@@ -15,7 +15,17 @@ interface Props {
   navigate: (to: string) => void;
 }
 
-type Stage = { kind: 'prejoin' } | { kind: 'call' } | { kind: 'left'; reason?: string };
+type Stage = { kind: 'prejoin' } | { kind: 'call'; since: number } | { kind: 'left'; reason?: string; minutes: number; stayed: string[] };
+
+// "menos de 1 min", "12 min", "1 h 05 min".
+function duration(min: number) {
+  if (min < 1) return 'menos de 1 min';
+  if (min < 60) return `${min} min`;
+  return `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')} min`;
+}
+
+const joinNames = (names: string[]) =>
+  names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} e ${names[names.length - 1]}`;
 
 export function RoomPage({ room, prefs, setPrefs, navigate }: Props) {
   const [stage, setStage] = useState<Stage>({ kind: 'prejoin' });
@@ -32,7 +42,7 @@ export function RoomPage({ room, prefs, setPrefs, navigate }: Props) {
 
   async function join() {
     rememberRoom(room, named ? name : undefined);
-    setStage({ kind: 'call' });
+    setStage({ kind: 'call', since: Date.now() });
   }
 
   async function create() {
@@ -69,16 +79,29 @@ export function RoomPage({ room, prefs, setPrefs, navigate }: Props) {
         title={title}
         prefs={prefs}
         setPrefs={setPrefs}
-        onLeave={(reason) => setStage({ kind: 'left', reason })}
+        onLeave={(reason, stayed = []) =>
+          setStage({ kind: 'left', reason, stayed, minutes: Math.round((Date.now() - stage.since) / 60_000) })
+        }
       />
     );
   }
   return (
     <div className="center-page">
-      <div className="home">
+      <div className="left-call">
+        <p className="muted small">{title}</p>
         <h1>Você saiu da call.</h1>
+        <p className="left-stats">
+          <span>
+            Ficou <strong>{duration(stage.minutes)}</strong>
+          </span>
+          {stage.stayed.length > 0 && (
+            <span>
+              {joinNames(stage.stayed)} {stage.stayed.length === 1 ? 'continua' : 'continuam'} lá
+            </span>
+          )}
+        </p>
         {stage.reason && <p className="muted">{stage.reason}</p>}
-        <div className="home-actions row">
+        <div className="left-actions">
           <button className="btn primary" onClick={() => setStage({ kind: 'prejoin' })}>
             Voltar pra call
           </button>

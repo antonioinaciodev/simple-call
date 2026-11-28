@@ -16,7 +16,12 @@ export interface Prefs {
   shareAudio: boolean;
   // Chamava videoCodec com padrão H.264; o nome mudou pra todo mundo começar no automático.
   screenCodec: VideoCodec;
-  theme: 'dark' | 'light';
+  // 'system' segue o tema do sistema (claro ou escuro).
+  theme: 'dark' | 'light' | 'system';
+  // Aparência: luz ambiente em volta da transmissão, anel em quem fala e animações da interface.
+  ambient: boolean;
+  speakingRing: boolean;
+  motion: boolean;
   // Sons de entrar, sair e mutar; volume do áudio das transmissões (0 a 1).
   sounds: boolean;
   streamVolume: number;
@@ -43,6 +48,9 @@ export const DEFAULT_PREFS: Prefs = {
   shareAudio: true,
   screenCodec: 'auto',
   theme: 'dark',
+  ambient: true,
+  speakingRing: true,
+  motion: true,
   sounds: true,
   streamVolume: 1,
   micId: '',

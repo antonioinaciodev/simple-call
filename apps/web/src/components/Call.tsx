@@ -11,6 +11,7 @@ import { playSound, setSoundOutput, type SoundKind } from '../lib/sounds';
 import { useVoiceVolumes } from '../lib/volumes';
 import { Chat } from './Chat';
 import { ControlBar } from './ControlBar';
+import { CopyLinkButton } from './CopyLinkButton';
 import { RemoteAudio } from './RemoteAudio';
 import { Settings } from './Settings';
 import { Stage } from './Stage';
@@ -22,7 +23,8 @@ interface Props {
   title: string;
   prefs: Prefs;
   setPrefs: SetPrefs;
-  onLeave: (reason?: string) => void;
+  // stayed: quem continuou na call depois que você saiu.
+  onLeave: (reason?: string, stayed?: string[]) => void;
 }
 
 export type Panel = 'chat' | 'settings' | null;
@@ -238,12 +240,26 @@ export function Call({ room, title, prefs, setPrefs, onLeave }: Props) {
   if (!mesh || !actions) return <div className="center-page muted">Conectando…</div>;
 
   const peers = [...mesh.peers.values()];
+  const leave = () => onLeave(undefined, peers.map((p) => p.name));
+  // Um ponto por pessoa na call; acende quem está falando.
+  const dots = ['local', ...peers.map((p) => p.id)];
 
   return (
-    <div className={`call ${panel ? 'with-panel' : ''}`}>
+    <div className={`call ${panel ? `with-panel panel-${panel}` : ''}`}>
       <header className="call-top">
-        <span className={isNamedRoom(room) ? 'room-title' : 'code'}>{title}</span>
-        {mesh.serverDown && <span className="server-down">· reconectando ao servidor…</span>}
+        <div className="call-title">
+          <span className={isNamedRoom(room) ? 'room-title' : 'code'}>{title}</span>
+          <span className="call-meta">
+            <span className="pdots" aria-hidden>
+              {dots.map((id) => (
+                <i key={id} className={speaking.has(id) ? 'on' : ''} />
+              ))}
+            </span>
+            {dots.length} na call
+            {mesh.serverDown && <span className="server-down">· reconectando ao servidor…</span>}
+          </span>
+        </div>
+        <CopyLinkButton label="Convidar" onCopy={() => sound('tap', true)} />
       </header>
       <main className="stage-wrap">
         <Stage
@@ -253,6 +269,7 @@ export function Call({ room, title, prefs, setPrefs, onLeave }: Props) {
           setVoiceVolume={volumes.set}
           streamVolume={prefs.streamVolume}
           setStreamVolume={(v) => setPrefs({ streamVolume: v })}
+          ambient={prefs.ambient}
         />
         {showStats && <Stats peers={peers} />}
       </main>
@@ -275,7 +292,7 @@ export function Call({ room, title, prefs, setPrefs, onLeave }: Props) {
         unread={unread}
         showStats={showStats}
         toggleStats={() => setShowStats((s) => !s)}
-        onLeave={() => onLeave()}
+        onLeave={leave}
         toast={toast}
         tap={() => sound('tap', true)}
       />
