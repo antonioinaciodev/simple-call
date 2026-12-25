@@ -1177,6 +1177,36 @@ select.input {
   flex: none;
 }
 
+.view-toggle {
+  flex: none;
+  display: inline-flex;
+  gap: 2px;
+  margin-left: auto;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.view-toggle button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.view-toggle button[aria-pressed='true'] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
 .server-down {
   margin-left: 6px;
 }
@@ -1277,6 +1307,137 @@ select.input {
 
 .stream-banner strong {
   font-weight: 600;
+}
+
+.stream-banner.many {
+  width: min(100%, 760px);
+}
+
+.stream-banner .banner-actions {
+  flex: none;
+  display: flex;
+  gap: 6px;
+}
+
+.banner-actions .btn {
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Várias transmissões abertas, todas do mesmo tamanho. A largura dos quadros vem do WatchGrid. */
+.watch-grid {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  align-content: safe center;
+}
+
+.watch-cell {
+  flex: none;
+  aspect-ratio: 16 / 9;
+}
+
+.watch-cell .tile {
+  width: 100%;
+  height: 100%;
+}
+
+.people-row {
+  flex: none;
+  max-width: 100%;
+  display: flex;
+  justify-content: safe center;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+}
+
+.people-row .tile {
+  flex: none;
+  height: 84px;
+  aspect-ratio: 16 / 9;
+}
+
+/* No quadro pequeno só cabe o ícone de mutar. */
+.people-row .tile .tile-volume input,
+.people-row .tile .tile-volume-pct,
+.strip .tile.screen .tile-volume input,
+.strip .tile.screen .tile-volume-pct {
+  display: none;
+}
+
+.person {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--surface);
+  font-size: 13px;
+  transition: border-color 150ms;
+}
+
+.person > button,
+.person > div:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 100%;
+  padding: 0 12px 0 5px;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+.person > button {
+  cursor: pointer;
+}
+
+.person i {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  font-size: 12px;
+  font-style: normal;
+}
+
+.person svg {
+  flex: none;
+  color: var(--muted);
+}
+
+.person.speaking,
+.person.speaking i {
+  border-color: var(--accent);
+}
+
+.person-live,
+.person-live svg {
+  color: var(--accent);
+}
+
+.person-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.person .tile-volume {
+  position: static;
+  opacity: 1;
+  background: none;
+  backdrop-filter: none;
 }
 
 /* Luz ambiente: um degradê com as cores das bordas da transmissão, desfocado atrás dela. As
@@ -1416,6 +1577,14 @@ select.input {
 :root[data-speaking='off'] .tile.speaking {
   outline-color: transparent;
   box-shadow: none;
+}
+
+:root[data-speaking='off'] .person.speaking {
+  border-color: var(--border);
+}
+
+:root[data-speaking='off'] .person.speaking i {
+  border-color: var(--line);
 }
 
 :root[data-speaking='off'] .halo {
@@ -2373,7 +2542,52 @@ select.input {
   font: 12px/1.5 ui-monospace, 'SF Mono', 'Cascadia Code', Menlo, monospace;
   display: flex;
   flex-direction: column;
+  gap: 8px;
+  max-height: calc(100% - 32px);
+}
+
+.stats .tabs {
+  flex: none;
+  padding: 0;
+}
+
+.stats-body {
+  display: flex;
+  flex-direction: column;
   gap: 6px;
+  min-height: 0;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.log {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.log li {
+  display: flex;
+  gap: 10px;
+  color: var(--muted);
+}
+
+.log li > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.log time {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.log strong {
+  font-weight: 500;
+  color: var(--text);
 }
 
 .stats-row {
@@ -2424,6 +2638,35 @@ select.input {
   .focus-layout {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr) 96px;
+  }
+
+  /* Com aviso em cima, a faixa das câmeras continua com a altura dela. */
+  .focus-layout:has(> .stream-banners) {
+    grid-template-rows: auto minmax(0, 1fr) 96px;
+  }
+
+  .view-toggle span {
+    display: none;
+  }
+
+  /* Várias pessoas transmitindo: os botões vão pra linha de baixo, dividindo a largura. */
+  .stream-banner.many {
+    flex-wrap: wrap;
+    padding: 12px;
+  }
+
+  .stream-banner.many > span {
+    white-space: normal;
+  }
+
+  .stream-banner.many .banner-actions {
+    flex: 1 0 100%;
+    flex-wrap: wrap;
+  }
+
+  .stream-banner.many .btn {
+    flex: 1 1 auto;
+    padding-inline: 8px;
   }
 
   .strip {

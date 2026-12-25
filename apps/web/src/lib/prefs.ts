@@ -24,9 +24,8 @@ export interface Prefs {
   ambient: boolean;
   speakingRing: boolean;
   motion: boolean;
-  // Sons de entrar, sair e mutar; volume do áudio das transmissões (0 a 1).
+  // Sons de entrar, sair e mutar.
   sounds: boolean;
-  streamVolume: number;
   // Volume geral da call (vozes, transmissões e sons) e do seu mic, de 0 a 2 (200%).
   callVolume: number;
   micGain: number;
@@ -57,7 +56,6 @@ export const DEFAULT_PREFS: Prefs = {
   speakingRing: true,
   motion: true,
   sounds: true,
-  streamVolume: 1,
   callVolume: 1,
   micGain: 1,
   micId: '',

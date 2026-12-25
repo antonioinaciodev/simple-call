@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'r
 import type { SetPrefs } from '../App';
 import { useSpeaking } from '../hooks/useSpeaking';
 import { getIceServers, isNamedRoom } from '../lib/api';
+import type { LogEntry } from '../lib/callLog';
 import { startAppAudio } from '../lib/desktopAudio';
 import { desktop, mobilePlatform, withCallAudio } from '../lib/native';
 import { Mesh, type ChatMessage } from '../lib/mesh';
@@ -9,14 +10,15 @@ import { processMic, setMicGain } from '../lib/micChain';
 import { audioSettings, cameraConstraints, micConstraints, micOptions, type Prefs } from '../lib/prefs';
 import { screenPreset } from '../lib/screen';
 import { playSound, setSoundOutput, type SoundKind } from '../lib/sounds';
-import { useVoiceVolumes } from '../lib/volumes';
+import { useStreamVolumes, useVoiceVolumes } from '../lib/volumes';
 import { Chat } from './Chat';
 import { ControlBar } from './ControlBar';
 import { CopyLinkButton } from './CopyLinkButton';
 import { RemoteAudio } from './RemoteAudio';
 import { Settings } from './Settings';
 import { Stage } from './Stage';
-import { Stats } from './Stats';
+import { Stats, type StatsTab } from './Stats';
+import { ViewToggle, type WatchView } from './ViewToggle';
 
 interface Props {
   room: string;
@@ -45,6 +47,7 @@ export interface MediaActions {
 }
 
 const MAX_MESSAGES = 500;
+const MAX_LOG = 500;
 
 // Por que o áudio do jogo não foi junto (vem do app desktop).
 const AUDIO_ERRORS: Record<string, string> = {
@@ -85,12 +88,17 @@ export function Call({ room, title, prefs, setPrefs, onLeave }: Props) {
   const panelRef = useRef<Panel>(null);
   panelRef.current = panel;
   const [showStats, setShowStats] = useState(false);
+  const [statsTab, setStatsTab] = useState<StatsTab>('connection');
+  const [log, setLog] = useState<LogEntry[]>([]);
+  const logId = useRef(0);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const prefsRef = useRef(prefs);
   prefsRef.current = prefs;
   const onLeaveRef = useRef(onLeave);
   onLeaveRef.current = onLeave;
   const volumes = useVoiceVolumes();
+  const streamVolumes = useStreamVolumes();
+  const [view, setView] = useState<WatchView>('grid');
   const meshRef = useRef<Mesh | null>(null);
   meshRef.current = mesh;
   // Se o mic estava ligado quando o som da call foi desligado.
@@ -143,6 +151,10 @@ export function Call({ room, title, prefs, setPrefs, onLeave }: Props) {
             if (!msg.isLocal && panelRef.current !== 'chat') sound('message');
           },
           onPeerEvent: (e) => sound(e),
+          onLog: (e) => {
+            const entry = { ...e, id: logId.current++, at: Date.now() };
+            setLog((prev) => [...prev, entry].slice(-MAX_LOG));
+          },
           onClose: (reason) => onLeaveRef.current(reason),
         });
         setMesh(m);
@@ -152,9 +164,9 @@ export function Call({ room, title, prefs, setPrefs, onLeave }: Props) {
           p.camOn ? capture('video', cameraConstraints(p)) : null,
         ]);
         if (cancelled) return;
-        if (mic.status === 'fulfilled') m.setMic(mic.value);
+        if (mic.status === 'fulfilled') m.setMic(mic.value, true);
         else flash(micError(mic.reason));
-        if (cam.status === 'fulfilled') m.setCamera(cam.value);
+        if (cam.status === 'fulfilled') m.setCamera(cam.value, true);
         else flash('Não deu pra acessar a câmera.');
       })
       .catch((e: Error) => !cancelled && setError(`Não foi possível conectar: ${e.message}`));
@@ -243,6 +255,12 @@ export function Call({ room, title, prefs, setPrefs, onLeave }: Props) {
 
   const speaking = useSpeaking(mesh);
 
+  // Voltou a ter uma transmissão só (ou nenhuma): a próxima vez começa na grade de novo.
+  const manyStreams = (mesh?.openStreams.length ?? 0) > 1;
+  useEffect(() => {
+    if (!manyStreams) setView('grid');
+  }, [manyStreams]);
+
   const [seen, setSeen] = useState(0);
   useEffect(() => {
     if (panel === 'chat') setSeen(messages.length);
@@ -285,6 +303,7 @@ export function Call({ room, title, prefs, setPrefs, onLeave }: Props) {
             {mesh.serverDown && <span className="server-down">· reconectando ao servidor…</span>}
           </span>
         </div>
+        {manyStreams && <ViewToggle view={view} setView={setView} />}
         <CopyLinkButton label="Convidar" onCopy={() => sound('tap', true)} />
       </header>
       <main className="stage-wrap">
@@ -293,11 +312,13 @@ export function Call({ room, title, prefs, setPrefs, onLeave }: Props) {
           speaking={speaking}
           voiceVolume={volumes.get}
           setVoiceVolume={volumes.set}
-          streamVolume={prefs.streamVolume}
-          setStreamVolume={(v) => setPrefs({ streamVolume: v })}
+          streamVolume={streamVolumes.get}
+          setStreamVolume={streamVolumes.set}
+          view={view}
+          setView={setView}
           ambient={prefs.ambient}
         />
-        {showStats && <Stats peers={peers} />}
+        {showStats && <Stats peers={peers} log={log} tab={statsTab} setTab={setStatsTab} />}
       </main>
       {panel && (
         <aside className="panel">
@@ -329,7 +350,7 @@ export function Call({ room, title, prefs, setPrefs, onLeave }: Props) {
           peer={p}
           speakerId={prefs.speakerId}
           voiceVolume={volumes.get(p.name) * prefs.callVolume}
-          streamVolume={prefs.streamVolume * prefs.callVolume}
+          streamVolume={streamVolumes.get(p.name) * prefs.callVolume}
           deafened={mesh.deafened}
         />
       ))}
