@@ -10,7 +10,7 @@ import { processMic, setMicGain } from '../lib/micChain';
 import { audioSettings, cameraConstraints, micConstraints, micOptions, type Prefs } from '../lib/prefs';
 import { screenPreset } from '../lib/screen';
 import { playSound, setSoundOutput, type SoundKind } from '../lib/sounds';
-import { useVoiceVolumes } from '../lib/volumes';
+import { useStreamVolumes, useVoiceVolumes } from '../lib/volumes';
 import { Chat } from './Chat';
 import { ControlBar } from './ControlBar';
 import { CopyLinkButton } from './CopyLinkButton';
@@ -18,6 +18,7 @@ import { RemoteAudio } from './RemoteAudio';
 import { Settings } from './Settings';
 import { Stage } from './Stage';
 import { Stats, type StatsTab } from './Stats';
+import { ViewToggle, type WatchView } from './ViewToggle';
 
 interface Props {
   room: string;
@@ -96,6 +97,8 @@ export function Call({ room, title, prefs, setPrefs, onLeave }: Props) {
   const onLeaveRef = useRef(onLeave);
   onLeaveRef.current = onLeave;
   const volumes = useVoiceVolumes();
+  const streamVolumes = useStreamVolumes();
+  const [view, setView] = useState<WatchView>('grid');
   const meshRef = useRef<Mesh | null>(null);
   meshRef.current = mesh;
   // Se o mic estava ligado quando o som da call foi desligado.
@@ -252,6 +255,12 @@ export function Call({ room, title, prefs, setPrefs, onLeave }: Props) {
 
   const speaking = useSpeaking(mesh);
 
+  // Voltou a ter uma transmissão só (ou nenhuma): a próxima vez começa na grade de novo.
+  const manyStreams = (mesh?.openStreams.length ?? 0) > 1;
+  useEffect(() => {
+    if (!manyStreams) setView('grid');
+  }, [manyStreams]);
+
   const [seen, setSeen] = useState(0);
   useEffect(() => {
     if (panel === 'chat') setSeen(messages.length);
@@ -294,6 +303,7 @@ export function Call({ room, title, prefs, setPrefs, onLeave }: Props) {
             {mesh.serverDown && <span className="server-down">· reconectando ao servidor…</span>}
           </span>
         </div>
+        {manyStreams && <ViewToggle view={view} setView={setView} />}
         <CopyLinkButton label="Convidar" onCopy={() => sound('tap', true)} />
       </header>
       <main className="stage-wrap">
@@ -302,8 +312,10 @@ export function Call({ room, title, prefs, setPrefs, onLeave }: Props) {
           speaking={speaking}
           voiceVolume={volumes.get}
           setVoiceVolume={volumes.set}
-          streamVolume={prefs.streamVolume}
-          setStreamVolume={(v) => setPrefs({ streamVolume: v })}
+          streamVolume={streamVolumes.get}
+          setStreamVolume={streamVolumes.set}
+          view={view}
+          setView={setView}
           ambient={prefs.ambient}
         />
         {showStats && <Stats peers={peers} log={log} tab={statsTab} setTab={setStatsTab} />}
@@ -338,7 +350,7 @@ export function Call({ room, title, prefs, setPrefs, onLeave }: Props) {
           peer={p}
           speakerId={prefs.speakerId}
           voiceVolume={volumes.get(p.name) * prefs.callVolume}
-          streamVolume={prefs.streamVolume * prefs.callVolume}
+          streamVolume={streamVolumes.get(p.name) * prefs.callVolume}
           deafened={mesh.deafened}
         />
       ))}

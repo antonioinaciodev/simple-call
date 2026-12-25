@@ -10,7 +10,14 @@ Cada PR que entra na `dev` escreve o que mudou em "Próxima versão". Ao lançar
 Os instaladores de cada versão estão nas [Releases](https://github.com/antonioinaciodev/simple-call/releases).
 Pra publicar uma versão nova, veja [docs/APPS.md](docs/APPS.md#gerar-uma-release).
 
-## Próxima versão
+## v0.9.0 (25/12/2026)
+
+**Assistir várias transmissões em grade**
+
+- Com duas ou mais transmissões abertas, elas ficam **todas do mesmo tamanho**, e as pessoas viram uma linha embaixo. Clicar numa delas abre em **destaque**; o botão no topo (ou a tecla **G**) alterna entre os dois jeitos.
+- Várias pessoas transmitindo viram **um aviso só**, com "Assistir todas" ou o nome de cada uma.
+- **Volume separado** pra cada transmissão: dá pra ouvir quantas quiser ao mesmo tempo e mutar só as que atrapalham. O volume fica salvo pelo nome da pessoa; o mudo vale só pra call atual.
+- **Mais leve pros dois lados**: na grade, quem transmite manda a imagem do tamanho do quadro em que você vê (uns 540p com duas abertas), e a qualidade cheia volta no destaque e na tela cheia. Precisa que quem transmite também esteja nesta versão.
 
 **Log da call**
 
@@ -20,6 +27,8 @@ Pra publicar uma versão nova, veja [docs/APPS.md](docs/APPS.md#gerar-uma-releas
 **Correção**
 
 - Se a conexão com alguém caísse, voltasse e caísse de novo na mesma call, o app podia não tentar reconectar na segunda vez. Agora tenta sempre.
+- Transmissão em 1080p 60 que encolhia por falta de banda não voltava mais pro tamanho cheio. Agora volta quando a banda volta.
+- No celular, um aviso de transmissão no topo espremia a faixa das câmeras enquanto você assistia outra.
 
 ## v0.8.0 (28/11/2026)
 
