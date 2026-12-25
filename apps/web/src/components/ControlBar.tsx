@@ -16,6 +16,7 @@ import {
 import { useEffect, useState } from 'react';
 import type { SetPrefs } from '../App';
 import type { Mesh } from '../lib/mesh';
+import { isTyping } from '../lib/keys';
 import { desktop } from '../lib/native';
 import type { Prefs } from '../lib/prefs';
 import type { MediaActions, Panel } from './Call';
@@ -40,9 +41,6 @@ interface Props {
 
 // Celular (navegador ou app) não tem como transmitir a tela: o botão nem aparece.
 const canShareScreen = typeof navigator.mediaDevices?.getDisplayMedia === 'function';
-
-const isTyping = (el: EventTarget | null) =>
-  el instanceof HTMLElement && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
 
 export function ControlBar({ mesh, actions, prefs, setPrefs, panel, setPanel, unread, showStats, toggleStats, onLeave, toast, tap }: Props) {
   const [shareOpen, setShareOpen] = useState(false);

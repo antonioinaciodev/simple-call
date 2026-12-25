@@ -161,9 +161,31 @@ const BITS_PER_PIXEL = 0.06;
 const GROW_MARGIN = 1.3;
 export const GROW_AFTER_MS = 15_000;
 
-export function scaleForBitrate(bps: number, pixels: number, fps: number, current: number) {
+// Quem me assiste na grade pede a imagem do tamanho do quadro (altura de uma caixa 16:9): quanto
+// encolher a captura pra caber nele. Sem pedido, imagem cheia.
+export function scaleForView(width: number, height: number, box: number | undefined) {
+  return box ? Math.max(1, height / box, width / ((box * 16) / 9)) : 1;
+}
+
+// Com a imagem encolhida pro quadro, o teto de bitrate desce junto: perto do que os presets dão por
+// pixel. Mais que isso não aparece na tela e só gasta banda dos dois lados.
+const VIEW_BITS_PER_PIXEL = 0.08;
+const VIEW_MIN_BITRATE = 300_000;
+
+export function viewBitrate(width: number, height: number, fps: number, viewScale: number, max: number) {
+  if (viewScale <= 1) return max;
+  const pixels = (width * height) / (viewScale * viewScale);
+  return Math.round(Math.min(max, Math.max(VIEW_MIN_BITRATE, pixels * fps * VIEW_BITS_PER_PIXEL)));
+}
+
+// max: o teto de bitrate da transmissão. Com a banda encostada nele não há folga pra medir, então
+// chegar no teto já vale como folga (senão o 1080p encolhido nunca voltaria pro tamanho cheio).
+export function scaleForBitrate(bps: number, pixels: number, fps: number, current: number, max = Infinity) {
   if (!bps || !pixels || !fps) return current;
-  const fits = (s: number, margin = 1) => bps >= (pixels / (s * s)) * fps * BITS_PER_PIXEL * margin;
+  const fits = (s: number, margin = 1) => {
+    const need = (pixels / (s * s)) * fps * BITS_PER_PIXEL;
+    return bps >= Math.max(need, Math.min(need * margin, max * 0.95));
+  };
   const needed = STEPS.find((s) => fits(s)) ?? STEPS[STEPS.length - 1];
   if (needed >= current) return needed;
   const grow = STEPS.find((s) => s >= needed && fits(s, GROW_MARGIN));

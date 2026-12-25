@@ -1,6 +1,6 @@
 import type { LogEvent } from './callLog';
 import type { ScreenPreset } from './screen';
-import { GROW_AFTER_MS, hardwareCodecs, pickCodec, preferCodec, preferRed, PRIORITY, scaleForBitrate, tuneSdp, type Encoding, type HardwareCodecs } from './tuning';
+import { GROW_AFTER_MS, hardwareCodecs, pickCodec, preferCodec, preferRed, PRIORITY, scaleForBitrate, scaleForView, tuneSdp, viewBitrate, type Encoding, type HardwareCodecs } from './tuning';
 
 // Malha P2P: cada pessoa da call tem uma conexão WebRTC direta com cada uma das outras.
 // O servidor só apresenta as pessoas e repassa as mensagens de conexão; áudio, vídeo e chat
@@ -42,6 +42,8 @@ export interface Peer {
   // pra todo mundo sem perguntar) e se ela pediu pra assistir a minha.
   sharing?: boolean;
   wantsScreen: boolean;
+  // Altura do quadro em que ela me assiste (na grade); undefined: quer a imagem cheia.
+  viewHeight?: number;
   // Câmera dela ligada (undefined: versão antiga do site, que não avisa).
   cameraOn?: boolean;
   // Já chegou a conectar alguma vez (pra saber se "conectando" é reconexão) e a próxima espera
@@ -102,8 +104,9 @@ type ServerMsg =
 type SignalData = { description: RTCSessionDescriptionInit } | { candidate: RTCIceCandidateInit } | { reset: true } | { restart: true };
 
 type PeerMsg =
-  // sharing: estou transmitindo · watch: quero assistir a sua transmissão.
-  | { type: 'state'; micOn: boolean; deafened?: boolean; kinds: Record<string, MediaKind>; hwDecode?: string[]; sharing?: boolean; watch?: boolean; camera?: boolean }
+  // sharing: estou transmitindo · watch: quero assistir a sua transmissão · viewHeight: num quadro
+  // dessa altura (sem ele, imagem cheia; versões antigas ignoram e mandam sempre cheia).
+  | { type: 'state'; micOn: boolean; deafened?: boolean; kinds: Record<string, MediaKind>; hwDecode?: string[]; sharing?: boolean; watch?: boolean; viewHeight?: number; camera?: boolean }
   | { type: 'chat'; id: string; text: string; timestamp: number };
 
 const CAMERA_ENCODING: RTCRtpEncodingParameters = { maxBitrate: 1_200_000, maxFramerate: 30 };
@@ -124,6 +127,8 @@ const RETRY_MAX_MS = 8_000;
 const ADAPT_MS = 2_000;
 // A banda começa em 2,5 Mbps e leva alguns segundos pra subir: não encolhe nada nesse começo.
 const ADAPT_GRACE_MS = 8_000;
+// Menor quadro que alguém pode pedir da minha transmissão.
+const MIN_VIEW_HEIGHT = 90;
 
 export class Mesh {
   readonly peers = new Map<string, Peer>();
@@ -151,6 +156,8 @@ export class Mesh {
   private hw: HardwareCodecs | null = null;
   // De quem eu estou assistindo a transmissão (pelo id, pra valer de novo se a conexão recomeçar).
   private watching = new Set<string>();
+  // O tamanho do quadro de cada transmissão que assisto fora do destaque.
+  private viewHeights = new Map<string, number>();
 
   constructor(private opts: Options) {
     this.connect();
@@ -374,7 +381,7 @@ export class Mesh {
   setWatching(peer: Peer, on: boolean) {
     if (on === this.watching.has(peer.id)) return;
     if (on) this.watching.add(peer.id);
-    else this.watching.delete(peer.id);
+    else this.stopWatching(peer.id);
     this.opts.onLog({ kind: on ? 'watchOn' : 'watchOff', detail: peer.name });
     this.sendState(peer);
     this.opts.onChange();
@@ -383,6 +390,25 @@ export class Mesh {
   // Estou vendo a transmissão dessa pessoa? (Versão antiga do site manda sem perguntar.)
   isWatching(peer: Peer) {
     return peer.sharing === undefined || this.watching.has(peer.id);
+  }
+
+  private stopWatching(id: string) {
+    this.watching.delete(id);
+    this.viewHeights.delete(id);
+  }
+
+  // Conta pra quem transmite o tamanho do quadro em que a transmissão aparece aqui, pra ela mandar
+  // só o que cabe nele. undefined: imagem cheia (destaque e tela cheia).
+  setViewHeight(peer: Peer, height: number | undefined) {
+    if (!this.watching.has(peer.id) || this.viewHeights.get(peer.id) === height) return;
+    if (height) this.viewHeights.set(peer.id, height);
+    else this.viewHeights.delete(peer.id);
+    this.sendState(peer);
+  }
+
+  // Quem está com a transmissão aberta aqui.
+  get openStreams() {
+    return [...this.peers.values()].filter((p) => this.isWatching(p) && (p.sharing || !!this.remoteMedia(p).screen));
   }
 
   sendChat(text: string) {
@@ -442,6 +468,7 @@ export class Mesh {
       hwDecode: this.hw?.decode,
       sharing: !!this.screen,
       watch: this.watching.has(peer.id),
+      viewHeight: this.viewHeights.get(peer.id),
       camera: !!this.camera,
     });
   }
@@ -462,7 +489,7 @@ export class Mesh {
           if (!peer) break;
           peer.pc.close();
           this.peers.delete(msg.id);
-          this.watching.delete(msg.id);
+          this.stopWatching(msg.id);
           this.opts.onPeerEvent('leave');
           this.opts.onLog({ kind: 'leave', who: peer.name });
           this.opts.onChange();
@@ -501,6 +528,7 @@ export class Mesh {
     for (const p of this.peers.values()) p.pc.close();
     this.peers.clear();
     this.watching.clear();
+    this.viewHeights.clear();
     this.joined = true;
     // Quem chega é o "educado" com quem já estava: as conexões ficam simétricas e sem impasse.
     for (const p of msg.peers) this.addPeer(p.id, p.name, true);
@@ -515,7 +543,7 @@ export class Mesh {
       if (ids.has(peer.id)) continue;
       peer.pc.close();
       this.peers.delete(peer.id);
-      this.watching.delete(peer.id);
+      this.stopWatching(peer.id);
       this.opts.onPeerEvent('leave');
       this.opts.onLog({ kind: 'leave', who: peer.name });
     }
@@ -664,16 +692,24 @@ export class Mesh {
         if (msg.sharing && peer.sharing === false) this.opts.onPeerEvent('stream');
         if (peer.sharing !== undefined && msg.sharing !== peer.sharing) log(msg.sharing ? 'shareOn' : 'shareOff');
         // Acabou a transmissão: a próxima também espera o clique em Assistir.
-        if (!msg.sharing) this.watching.delete(peer.id);
+        if (!msg.sharing) this.stopWatching(peer.id);
         peer.sharing = msg.sharing;
       }
       // Ela pediu (ou parou) pra assistir a minha transmissão: só então a tela vai pra ela.
       const wants = !!msg.watch && !!this.screen;
+      const viewHeight = typeof msg.viewHeight === 'number' && msg.viewHeight > 0 ? Math.max(msg.viewHeight, MIN_VIEW_HEIGHT) : undefined;
+      const resized = viewHeight !== peer.viewHeight;
+      peer.viewHeight = viewHeight;
       if (wants !== peer.wantsScreen) {
         peer.wantsScreen = wants;
         log(wants ? 'watchOn' : 'watchOff');
         this.attach(peer, 'screen');
         this.attach(peer, 'screenAudio');
+      } else if (wants && resized) {
+        // O quadro dela mudou de tamanho: a banda leva uns segundos pra acompanhar o teto novo.
+        peer.screenSince = Date.now();
+        peer.growSince = 0;
+        void this.tune(peer, 'screen');
       }
       this.opts.onChange();
     } else if (msg.type === 'chat' && typeof msg.text === 'string') {
@@ -767,7 +803,7 @@ export class Mesh {
       tx.direction = 'sendonly';
       if (kind === 'screen') preferCodec(tx, this.screenCodec(peer));
     } else {
-      const sendEncodings = kind === 'camera' ? [CAMERA_ENCODING] : kind === 'screen' && this.screenPreset ? [screenEncoding(this.screenPreset)] : undefined;
+      const sendEncodings = kind === 'camera' ? [CAMERA_ENCODING] : kind === 'screen' && this.screenPreset ? [this.screenEncoding(peer, this.screenPreset)] : undefined;
       const created = peer.pc.addTransceiver(track, { direction: 'sendonly', sendEncodings });
       if (kind === 'screen') preferCodec(created, this.screenCodec(peer));
       if (kind === 'mic') preferRed(created);
@@ -792,7 +828,6 @@ export class Mesh {
     const preset = this.screenPreset;
     const video = this.screen?.getVideoTracks()[0];
     if (!preset || preset.contentHint !== 'motion' || !video) return;
-    const { width = preset.width, height = preset.height } = video.getSettings();
     const now = Date.now();
     for (const peer of this.peers.values()) {
       const sender = peer.sending.screen?.sender;
@@ -801,7 +836,9 @@ export class Mesh {
       (await sender.getStats().catch(() => null))?.forEach((s) => {
         if (s.type === 'outbound-rtp' && typeof s.targetBitrate === 'number') target = s.targetBitrate;
       });
-      const want = scaleForBitrate(target, width * height, preset.fps, peer.screenScale);
+      const { width, height, viewScale, maxBitrate } = this.screenView(peer, preset);
+      const pixels = (width * height) / (viewScale * viewScale);
+      const want = scaleForBitrate(target, pixels, preset.fps, peer.screenScale, maxBitrate);
       if (want > peer.screenScale) peer.growSince = 0;
       else if (want < peer.screenScale) {
         // Sobra banda: só cresce depois de um tempo seguido assim.
@@ -817,6 +854,19 @@ export class Mesh {
     }
   }
 
+  // A transmissão do tamanho que essa pessoa vê: quanto encolher a captura e o teto de bitrate.
+  private screenView(peer: Peer, preset: ScreenPreset) {
+    const { width = preset.width, height = preset.height } = this.screen?.getVideoTracks()[0]?.getSettings() ?? {};
+    const viewScale = scaleForView(width, height, peer.viewHeight);
+    return { width, height, viewScale, maxBitrate: viewBitrate(width, height, preset.fps, viewScale, preset.maxBitrate) };
+  }
+
+  // screenScale (a banda não dá conta) encolhe por cima do tamanho do quadro.
+  private screenEncoding(peer: Peer, preset: ScreenPreset): RTCRtpEncodingParameters {
+    const { viewScale, maxBitrate } = this.screenView(peer, preset);
+    return { maxBitrate, maxFramerate: preset.fps, scaleResolutionDownBy: viewScale * peer.screenScale };
+  }
+
   private async tune(peer: Peer, kind: MediaKind) {
     const sender = peer.sending[kind]?.sender;
     if (!sender?.track) return;
@@ -829,7 +879,7 @@ export class Mesh {
     else if (kind === 'screenAudio') enc.maxBitrate = SCREEN_AUDIO_BITRATE;
     else if (kind === 'camera') Object.assign(enc, CAMERA_ENCODING);
     else if (this.screenPreset) {
-      Object.assign(enc, screenEncoding(this.screenPreset), { scaleResolutionDownBy: peer.screenScale });
+      Object.assign(enc, this.screenEncoding(peer, this.screenPreset));
       // Jogo: sem banda, cai a nitidez e não o FPS. Texto: o contrário.
       (params as RTCRtpSendParameters & { degradationPreference?: string }).degradationPreference =
         this.screenPreset.contentHint === 'motion' ? 'maintain-framerate' : 'maintain-resolution';
@@ -837,5 +887,3 @@ export class Mesh {
     await sender.setParameters(params).catch((err) => console.warn('setParameters', err));
   }
 }
-
-const screenEncoding = (p: ScreenPreset): RTCRtpEncodingParameters => ({ maxBitrate: p.maxBitrate, maxFramerate: p.fps });

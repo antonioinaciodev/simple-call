@@ -19,23 +19,29 @@ export interface TileItem {
   stopWatching?: () => void;
   // Minha transmissão: quantas pessoas estão assistindo.
   viewers?: number;
+  // Transmissão de outra pessoa: conta a altura do quadro em pixels de verdade, pra ela vir só
+  // desse tamanho. undefined: imagem cheia (destaque ou tela cheia).
+  onViewHeight?: (height: number | undefined) => void;
 }
 
-const viewersText = (n: number) => (n === 0 ? 'ninguém assistindo' : n === 1 ? '1 assistindo' : `${n} assistindo`);
+export const viewersText = (n: number) => (n === 0 ? 'ninguém assistindo' : n === 1 ? '1 assistindo' : `${n} assistindo`);
 
 interface Props {
   item: TileItem;
   fit: 'cover' | 'contain';
+  // Quadro em destaque: pede a transmissão na qualidade cheia.
+  main?: boolean;
   onClick?: () => void;
 }
 
-export function Tile({ item, fit, onClick }: Props) {
+export function Tile({ item, fit, main = false, onClick }: Props) {
   const { name, isLocal, isScreen, track } = item;
   const [preview, setPreview] = useState(false);
   const tileRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const fullscreen = useFullscreen(tileRef);
   const controls = useFullscreenControls(fullscreen.active);
+  useViewHeight(tileRef, item.onViewHeight, main || fullscreen.active);
   // No toque não tem hover: o volume de cada pessoa aparece ao tocar no quadro dela.
   const [volumeOpen, setVolumeOpen] = useState(false);
   const toggleVolume = item.volume && !isScreen ? () => setVolumeOpen((o) => !o) : undefined;
@@ -130,6 +136,7 @@ export function Tile({ item, fit, onClick }: Props) {
         ) : (
           !isScreen && item.micOff && <MicOff size={13} aria-label="Microfone desligado" />
         )}
+        {isScreen && item.volume?.value === 0 && <VolumeX size={13} aria-label="Sem som pra você" />}
         {item.badSignal && <WifiOff size={13} aria-hidden />}
         <span>{label}</span>
         {item.badSignal && <span className="tile-status">reconectando…</span>}
@@ -171,7 +178,7 @@ export function Tile({ item, fit, onClick }: Props) {
 }
 
 // Volume na hora, no canto do quadro: clicar no ícone muta e desmuta só pra você.
-function VolumeControl({
+export function VolumeControl({
   value,
   max,
   onChange,
@@ -182,7 +189,7 @@ function VolumeControl({
   max: number;
   onChange: (v: number) => void;
   label: string;
-  onActivity: () => void;
+  onActivity?: () => void;
 }) {
   const [before, setBefore] = useState(1);
   const Icon = value === 0 ? VolumeX : value < 0.5 ? Volume1 : Volume2;
@@ -221,6 +228,43 @@ function VolumeControl({
       <span className="tile-volume-pct">{pct}%</span>
     </div>
   );
+}
+
+// Alturas que um quadro pede. Em degraus, porque cada troca de resolução gera um quadro-chave (um
+// soluço na imagem): ajustar a janela um pouco não muda nada.
+const VIEW_HEIGHTS = [180, 270, 360, 540, 720];
+const VIEW_SETTLE_MS = 400;
+// Tela de celular tem 3 pixels por ponto, mais do que dá pra enxergar num quadro pequeno.
+const MAX_DPR = 2;
+
+function useViewHeight(ref: RefObject<HTMLDivElement | null>, report: TileItem['onViewHeight'], full: boolean) {
+  const reportRef = useRef(report);
+  reportRef.current = report;
+  const on = !!report;
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!on || !el) return;
+    if (full) {
+      reportRef.current?.(undefined);
+      return;
+    }
+    let timer: number | undefined;
+    const ro = new ResizeObserver(() => {
+      window.clearTimeout(timer);
+      // Espera o tamanho assentar, senão arrastar a janela passaria por todos os degraus.
+      timer = window.setTimeout(() => {
+        const height = Math.min(el.clientHeight, (el.clientWidth * 9) / 16) * Math.min(devicePixelRatio, MAX_DPR);
+        // Quadro escondido (painel aberto no celular): fica como estava.
+        if (height) reportRef.current?.(VIEW_HEIGHTS.find((h) => h >= height));
+      }, VIEW_SETTLE_MS);
+    });
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      window.clearTimeout(timer);
+    };
+  }, [ref, on, full]);
 }
 
 // Controles da tela cheia: escondidos, pra nada ficar em cima do jogo. Um clique ou toque
