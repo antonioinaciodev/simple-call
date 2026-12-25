@@ -1,3 +1,4 @@
+import type { LogEvent } from './callLog';
 import type { ScreenPreset } from './screen';
 import { GROW_AFTER_MS, hardwareCodecs, pickCodec, preferCodec, preferRed, PRIORITY, scaleForBitrate, tuneSdp, type Encoding, type HardwareCodecs } from './tuning';
 
@@ -41,11 +42,15 @@ export interface Peer {
   // pra todo mundo sem perguntar) e se ela pediu pra assistir a minha.
   sharing?: boolean;
   wantsScreen: boolean;
+  // Câmera dela ligada (undefined: versão antiga do site, que não avisa).
+  cameraOn?: boolean;
   // Já chegou a conectar alguma vez (pra saber se "conectando" é reconexão) e a próxima espera
   // pra tentar reconectar o ICE, que dobra a cada tentativa sem sucesso.
   wasConnected: boolean;
   restartDelay: number;
   restartTimer?: ReturnType<typeof setTimeout>;
+  // O log da call já disse que ela está sem conexão comigo.
+  lost?: boolean;
   lastRestart: number;
   // Codecs que a placa de vídeo dela decodifica sem pesar (vem no estado dela).
   hwDecode?: string[];
@@ -80,6 +85,7 @@ interface Options {
   onChange: () => void;
   onChat: (m: ChatMessage) => void;
   onPeerEvent: (e: PeerEvent) => void;
+  onLog: (e: LogEvent) => void;
   onClose: (reason: string) => void;
 }
 
@@ -97,7 +103,7 @@ type SignalData = { description: RTCSessionDescriptionInit } | { candidate: RTCI
 
 type PeerMsg =
   // sharing: estou transmitindo · watch: quero assistir a sua transmissão.
-  | { type: 'state'; micOn: boolean; deafened?: boolean; kinds: Record<string, MediaKind>; hwDecode?: string[]; sharing?: boolean; watch?: boolean }
+  | { type: 'state'; micOn: boolean; deafened?: boolean; kinds: Record<string, MediaKind>; hwDecode?: string[]; sharing?: boolean; watch?: boolean; camera?: boolean }
   | { type: 'chat'; id: string; text: string; timestamp: number };
 
 const CAMERA_ENCODING: RTCRtpEncodingParameters = { maxBitrate: 1_200_000, maxFramerate: 30 };
@@ -182,8 +188,7 @@ export class Mesh {
       if (ws !== this.ws || this.closed) return;
       // Sem ter entrado ainda, não tem call pra continuar.
       if (!this.joined) return this.opts.onClose(e.code === 1006 ? 'Não deu pra conectar ao servidor.' : 'A conexão com o servidor caiu.');
-      this.serverDown = true;
-      this.opts.onChange();
+      this.setServerDown();
       this.retry = setTimeout(() => this.connect(), this.retryDelay);
       this.retryDelay = Math.min(this.retryDelay * 2, RETRY_MAX_MS);
     };
@@ -196,9 +201,15 @@ export class Mesh {
     // Código de queda (não 1000): se ela ainda chegar no servidor, ele me espera voltar.
     ws.close(4000);
     clearTimeout(this.retry);
+    this.setServerDown();
+    this.connect();
+  }
+
+  private setServerDown() {
+    // Cada tentativa que falha passa por aqui de novo: só a primeira vai pro log.
+    if (!this.serverDown) this.opts.onLog({ kind: 'serverLost' });
     this.serverDown = true;
     this.opts.onChange();
-    this.connect();
   }
 
   // A internet voltou (ou trocou de rede): não espera a próxima tentativa nem o próximo ping.
@@ -228,7 +239,9 @@ export class Mesh {
   // ---------- o que eu envio ----------
 
   // Trocar ou desligar o mic não precisa renegociar: o transceiver fica e só a faixa muda.
-  setMic(track: MediaStreamTrack | null) {
+  // initial: é o mic abrindo na entrada, não uma mudança (não vai pro log).
+  setMic(track: MediaStreamTrack | null, initial = false) {
+    if (!initial) this.logMic(!!track);
     if (this.mic !== track) this.mic?.stop();
     this.mic = track;
     for (const p of this.peers.values()) this.attach(p, 'mic');
@@ -238,6 +251,8 @@ export class Mesh {
 
   // Liga ou desliga o som da call junto com o mic, num aviso só pras outras pessoas.
   setDeafened(deafened: boolean, mic: MediaStreamTrack | null) {
+    if (deafened !== this.deafened) this.opts.onLog({ kind: deafened ? 'deafen' : 'undeafen' });
+    this.logMic(!!mic);
     this.deafened = deafened;
     if (this.mic !== mic) this.mic?.stop();
     this.mic = mic;
@@ -246,10 +261,16 @@ export class Mesh {
     this.opts.onChange();
   }
 
-  setCamera(track: MediaStreamTrack | null) {
+  private logMic(on: boolean) {
+    if (on !== !!this.mic) this.opts.onLog({ kind: on ? 'unmute' : 'mute' });
+  }
+
+  setCamera(track: MediaStreamTrack | null, initial = false) {
+    if (!initial && !!track !== !!this.camera) this.opts.onLog({ kind: track ? 'camOn' : 'camOff' });
     if (this.camera !== track) this.camera?.stop();
     this.camera = track;
     for (const p of this.peers.values()) this.attach(p, 'camera');
+    this.broadcastState();
     this.opts.onChange();
   }
 
@@ -294,6 +315,8 @@ export class Mesh {
     }
     this.screenCleanup?.();
     this.screenCleanup = cleanup;
+    // Trocar de tela no meio não é começar de novo.
+    if (!this.screen) this.opts.onLog({ kind: 'shareOn' });
     this.screen?.getTracks().forEach((t) => t.stop());
     this.screen = stream;
     this.screenPreset = preset;
@@ -309,6 +332,7 @@ export class Mesh {
 
   stopScreen() {
     if (!this.screen) return;
+    this.opts.onLog({ kind: 'shareOff' });
     this.screenCleanup?.();
     this.screenCleanup = null;
     this.screen.getTracks().forEach((t) => t.stop());
@@ -351,6 +375,7 @@ export class Mesh {
     if (on === this.watching.has(peer.id)) return;
     if (on) this.watching.add(peer.id);
     else this.watching.delete(peer.id);
+    this.opts.onLog({ kind: on ? 'watchOn' : 'watchOff', detail: peer.name });
     this.sendState(peer);
     this.opts.onChange();
   }
@@ -417,6 +442,7 @@ export class Mesh {
       hwDecode: this.hw?.decode,
       sharing: !!this.screen,
       watch: this.watching.has(peer.id),
+      camera: !!this.camera,
     });
   }
 
@@ -428,6 +454,7 @@ export class Mesh {
       case 'join':
         this.addPeer(msg.id, msg.name, false);
         this.opts.onPeerEvent('join');
+        this.opts.onLog({ kind: 'join', who: msg.name });
         break;
       case 'leave':
         {
@@ -437,6 +464,7 @@ export class Mesh {
           this.peers.delete(msg.id);
           this.watching.delete(msg.id);
           this.opts.onPeerEvent('leave');
+          this.opts.onLog({ kind: 'leave', who: peer.name });
           this.opts.onChange();
         }
         break;
@@ -463,6 +491,8 @@ export class Mesh {
   private onWelcome(msg: Extract<ServerMsg, { type: 'welcome' }>) {
     const back = this.self?.id === msg.id;
     this.self = { id: msg.id, token: msg.token };
+    if (this.joined) this.opts.onLog({ kind: 'serverBack' });
+    else this.opts.onLog({ kind: 'enter', detail: msg.peers.map((p) => p.name).join(', ') });
     this.serverDown = false;
     this.retryDelay = RETRY_MS;
     if (this.joined && back) return this.onBack(msg.peers);
@@ -487,12 +517,14 @@ export class Mesh {
       this.peers.delete(peer.id);
       this.watching.delete(peer.id);
       this.opts.onPeerEvent('leave');
+      this.opts.onLog({ kind: 'leave', who: peer.name });
     }
     // Quem entrou nesse meio tempo me viu na lista e espera minha oferta, como com qualquer novato.
     for (const p of list) {
       if (this.peers.has(p.id)) continue;
       this.addPeer(p.id, p.name, false);
       this.opts.onPeerEvent('join');
+      this.opts.onLog({ kind: 'join', who: p.name });
     }
     // As conexões que caíram junto tentam voltar agora, que já dá pra trocar mensagens de novo.
     for (const peer of this.peers.values()) {
@@ -538,7 +570,11 @@ export class Mesh {
       if (state === 'connected') {
         peer.wasConnected = true;
         peer.restartDelay = RESTART_MS;
+        // Limpa também a referência: com ela preenchida, a próxima queda não tentaria reconectar.
         clearTimeout(peer.restartTimer);
+        peer.restartTimer = undefined;
+        if (peer.lost) this.opts.onLog({ kind: 'back', who: name });
+        peer.lost = false;
       } else if ((state === 'disconnected' || state === 'failed') && !peer.restartTimer) {
         this.watchSignal(peer);
       }
@@ -569,6 +605,8 @@ export class Mesh {
       peer.restartTimer = undefined;
       const state = peer.pc.connectionState;
       if (this.peers.get(peer.id) !== peer || state === 'connected' || state === 'closed') return;
+      if (!peer.lost) this.opts.onLog({ kind: 'lost', who: peer.name });
+      peer.lost = true;
       if (peer.polite) this.sendServer(peer.id, { restart: true });
       else this.restart(peer);
       peer.restartDelay = Math.min(peer.restartDelay * 2, RESTART_MAX_MS);
@@ -598,6 +636,8 @@ export class Mesh {
   private recreate(peer: Peer, retry: number) {
     peer.pc.close();
     this.addPeer(peer.id, peer.name, peer.polite, retry);
+    // Pro log saber que ela voltou, se a queda já tinha aparecido nele.
+    this.peers.get(peer.id)!.lost = peer.lost;
   }
 
   private onPeerMsg(peer: Peer, msg: PeerMsg) {
@@ -607,6 +647,14 @@ export class Mesh {
       // Ensurdecer desliga o mic junto, e aí toca só o som de ensurdecer.
       if (peer.stateKnown && deafened !== peer.deafened) this.opts.onPeerEvent(deafened ? 'deafen' : 'undeafen');
       else if (peer.stateKnown && msg.micOn !== peer.micOn) this.opts.onPeerEvent(msg.micOn ? 'unmute' : 'mute');
+      // No log, som da call e mic são linhas separadas: dá pra saber se o mic voltou junto.
+      const log = (kind: LogEvent['kind']) => this.opts.onLog({ kind, who: peer.name });
+      if (peer.stateKnown && deafened !== peer.deafened) log(deafened ? 'deafen' : 'undeafen');
+      if (peer.stateKnown && msg.micOn !== peer.micOn) log(msg.micOn ? 'unmute' : 'mute');
+      if (typeof msg.camera === 'boolean') {
+        if (peer.cameraOn !== undefined && msg.camera !== peer.cameraOn) log(msg.camera ? 'camOn' : 'camOff');
+        peer.cameraOn = msg.camera;
+      }
       peer.stateKnown = true;
       peer.micOn = msg.micOn;
       peer.deafened = deafened;
@@ -614,6 +662,7 @@ export class Mesh {
       if (Array.isArray(msg.hwDecode)) peer.hwDecode = msg.hwDecode.filter((c) => typeof c === 'string');
       if (typeof msg.sharing === 'boolean') {
         if (msg.sharing && peer.sharing === false) this.opts.onPeerEvent('stream');
+        if (peer.sharing !== undefined && msg.sharing !== peer.sharing) log(msg.sharing ? 'shareOn' : 'shareOff');
         // Acabou a transmissão: a próxima também espera o clique em Assistir.
         if (!msg.sharing) this.watching.delete(peer.id);
         peer.sharing = msg.sharing;
@@ -622,6 +671,7 @@ export class Mesh {
       const wants = !!msg.watch && !!this.screen;
       if (wants !== peer.wantsScreen) {
         peer.wantsScreen = wants;
+        log(wants ? 'watchOn' : 'watchOff');
         this.attach(peer, 'screen');
         this.attach(peer, 'screenAudio');
       }

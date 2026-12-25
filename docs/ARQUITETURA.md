@@ -91,6 +91,7 @@ O ajuste fino fica em `src/lib/tuning.ts` (ideias do [Vcall](https://github.com/
 | Arquivo | O que faz |
 | --- | --- |
 | `src/lib/stats.ts` | Lê o `getStats()` de cada conexão uma vez por segundo pro painel de estatísticas |
+| `src/lib/callLog.ts` | Tipos e textos do log da call (aba Eventos). Os eventos saem do `mesh.ts` (`onLog`) e ficam só na memória, até 500 |
 | `src/hooks/useSpeaking.ts` | Quem está falando: dos outros, usa o volume que o navegador já calcula; o seu vem de um analisador no próprio mic |
 | `src/lib/prefs.ts` | Preferências salvas no `localStorage` (nome, dispositivos, qualidade, tema) |
 | `src/lib/desktopAudio.ts` | Transforma o áudio do jogo que o app desktop manda (PCM) numa faixa de áudio normal, com um AudioWorklet de fila curta |

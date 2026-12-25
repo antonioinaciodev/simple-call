@@ -33,6 +33,7 @@ Este README é a parte técnica. A apresentação, as telas e os downloads ficam
 - **Salas fixas** (`/sala/nome`): o nome fica guardado no próprio Durable Object da sala, sem banco à parte. O Worker escreve o nome da sala na prévia do link (Open Graph) com `HTMLRewriter`.
 - **Reconexão:** quem cai fica reservado na sala por um tempo e a conexão é renegociada sozinha (troca de Wi-Fi pro 4G, por exemplo).
 - **Estatísticas** (`lib/stats.ts`): ping, rota (direta ou via TURN), resolução, FPS, bitrate e perda de pacotes, lidos do `getStats()`.
+- **Log da call** (`lib/callLog.ts`): quem entrou, saiu, mutou, transmitiu ou perdeu a conexão desde que você entrou. É montado em cada aparelho com o que a malha já recebe, sem passar pelo servidor nem ser salvo.
 - **Landing isolada:** outra origem, sem JavaScript de terceiros e com CSP que só deixa carregar arquivos dela mesma. Não divide cookies nem `localStorage` com o app.
 
 ## Como funciona

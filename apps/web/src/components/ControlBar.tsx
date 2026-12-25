@@ -151,7 +151,7 @@ export function ControlBar({ mesh, actions, prefs, setPrefs, panel, setPanel, un
             tap();
             toggleStats();
           }}
-          title="Estatísticas da conexão"
+          title="Conexão e eventos"
           aria-pressed={showStats}
         >
           <Activity size={18} />
@@ -195,7 +195,7 @@ export function ControlBar({ mesh, actions, prefs, setPrefs, panel, setPanel, un
                   toggleStats();
                 }}
               >
-                <Activity size={16} /> Estatísticas da conexão
+                <Activity size={16} /> Conexão e eventos
               </button>
               <button
                 role="menuitem"
