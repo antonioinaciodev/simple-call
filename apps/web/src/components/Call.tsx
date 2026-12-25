@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'r
 import type { SetPrefs } from '../App';
 import { useSpeaking } from '../hooks/useSpeaking';
 import { getIceServers, isNamedRoom } from '../lib/api';
+import type { LogEntry } from '../lib/callLog';
 import { startAppAudio } from '../lib/desktopAudio';
 import { desktop, mobilePlatform, withCallAudio } from '../lib/native';
 import { Mesh, type ChatMessage } from '../lib/mesh';
@@ -16,7 +17,7 @@ import { CopyLinkButton } from './CopyLinkButton';
 import { RemoteAudio } from './RemoteAudio';
 import { Settings } from './Settings';
 import { Stage } from './Stage';
-import { Stats } from './Stats';
+import { Stats, type StatsTab } from './Stats';
 
 interface Props {
   room: string;
@@ -45,6 +46,7 @@ export interface MediaActions {
 }
 
 const MAX_MESSAGES = 500;
+const MAX_LOG = 500;
 
 // Por que o áudio do jogo não foi junto (vem do app desktop).
 const AUDIO_ERRORS: Record<string, string> = {
@@ -85,6 +87,9 @@ export function Call({ room, title, prefs, setPrefs, onLeave }: Props) {
   const panelRef = useRef<Panel>(null);
   panelRef.current = panel;
   const [showStats, setShowStats] = useState(false);
+  const [statsTab, setStatsTab] = useState<StatsTab>('connection');
+  const [log, setLog] = useState<LogEntry[]>([]);
+  const logId = useRef(0);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const prefsRef = useRef(prefs);
   prefsRef.current = prefs;
@@ -143,6 +148,10 @@ export function Call({ room, title, prefs, setPrefs, onLeave }: Props) {
             if (!msg.isLocal && panelRef.current !== 'chat') sound('message');
           },
           onPeerEvent: (e) => sound(e),
+          onLog: (e) => {
+            const entry = { ...e, id: logId.current++, at: Date.now() };
+            setLog((prev) => [...prev, entry].slice(-MAX_LOG));
+          },
           onClose: (reason) => onLeaveRef.current(reason),
         });
         setMesh(m);
@@ -152,9 +161,9 @@ export function Call({ room, title, prefs, setPrefs, onLeave }: Props) {
           p.camOn ? capture('video', cameraConstraints(p)) : null,
         ]);
         if (cancelled) return;
-        if (mic.status === 'fulfilled') m.setMic(mic.value);
+        if (mic.status === 'fulfilled') m.setMic(mic.value, true);
         else flash(micError(mic.reason));
-        if (cam.status === 'fulfilled') m.setCamera(cam.value);
+        if (cam.status === 'fulfilled') m.setCamera(cam.value, true);
         else flash('Não deu pra acessar a câmera.');
       })
       .catch((e: Error) => !cancelled && setError(`Não foi possível conectar: ${e.message}`));
@@ -297,7 +306,7 @@ export function Call({ room, title, prefs, setPrefs, onLeave }: Props) {
           setStreamVolume={(v) => setPrefs({ streamVolume: v })}
           ambient={prefs.ambient}
         />
-        {showStats && <Stats peers={peers} />}
+        {showStats && <Stats peers={peers} log={log} tab={statsTab} setTab={setStatsTab} />}
       </main>
       {panel && (
         <aside className="panel">

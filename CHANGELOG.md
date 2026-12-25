@@ -10,6 +10,17 @@ Cada PR que entra na `dev` escreve o que mudou em "Próxima versão". Ao lançar
 Os instaladores de cada versão estão nas [Releases](https://github.com/antonioinaciodev/simple-call/releases).
 Pra publicar uma versão nova, veja [docs/APPS.md](docs/APPS.md#gerar-uma-release).
 
+## Próxima versão
+
+**Log da call**
+
+- O painel do botão de conexão agora tem duas abas: **Conexão** (os números de sempre) e **Eventos**, com o horário de cada coisa que aconteceu na call: quem entrou, saiu, ligou ou desligou o microfone, o som ou a câmera, começou ou parou de transmitir ou de assistir a sua transmissão, e quando a conexão com alguém (ou com o servidor) caiu e voltou.
+- Cada pessoa vê só o que aconteceu **desde que ela entrou**. O log fica no seu aparelho, não é salvo em lugar nenhum e some quando você sai.
+
+**Correção**
+
+- Se a conexão com alguém caísse, voltasse e caísse de novo na mesma call, o app podia não tentar reconectar na segunda vez. Agora tenta sempre.
+
 ## v0.8.0 (28/11/2026)
 
 **Landing nova, separada do app**

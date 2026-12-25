@@ -2373,7 +2373,52 @@ select.input {
   font: 12px/1.5 ui-monospace, 'SF Mono', 'Cascadia Code', Menlo, monospace;
   display: flex;
   flex-direction: column;
+  gap: 8px;
+  max-height: calc(100% - 32px);
+}
+
+.stats .tabs {
+  flex: none;
+  padding: 0;
+}
+
+.stats-body {
+  display: flex;
+  flex-direction: column;
   gap: 6px;
+  min-height: 0;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.log {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.log li {
+  display: flex;
+  gap: 10px;
+  color: var(--muted);
+}
+
+.log li > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.log time {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.log strong {
+  font-weight: 500;
+  color: var(--text);
 }
 
 .stats-row {
